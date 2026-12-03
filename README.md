@@ -199,10 +199,15 @@ MAX_TABLES_PER_FILE  Tabellen pro Datei, Standard und Docker Compose 1500,
 MAX_ROWS_PER_TABLE   Zeilen pro Tabelle, Standard, Docker Compose und Helm 50000
 MAX_CELLS_PER_TABLE  Zellen pro Tabelle, Standard, Docker Compose und Helm 100000
 MAX_CELL_CHARS       Zeichen pro Tabellenzelle, Standard, Docker Compose und Helm 4096
+MAX_REPORT_CHARS     Zeichen im erzeugten HTML-Report, Standard, Docker Compose und Helm 20971520
 ```
 
-Der Webreport ist auf 20.971.520 Zeichen begrenzt. Bei Kubernetes müssen
-die Upload-Grenzen zur Größe von `/tmp` und zum RAM-Limit des Pods passen.
+Setze `MAX_REPORT_CHARS` für die Webversion auf eine positive ganze Zahl.
+In Docker Compose steht der Wert unter `environment`. Nach einer Änderung
+muss der Container neu erstellt werden. In Helm setzt du
+`container.maxReportChars` und führst ein Helm-Upgrade aus. Der höhere Wert
+erhöht den möglichen RAM-Verbrauch. Bei Kubernetes müssen die Upload-Grenzen
+außerdem zur Größe von `/tmp` und zum RAM-Limit des Pods passen.
 Details stehen in der [Kubernetes-Anleitung](Kubernetes/README.md#wichtige-chart-werte).
 
 ### Docker

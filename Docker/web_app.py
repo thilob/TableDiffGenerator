@@ -25,6 +25,7 @@ from werkzeug.utils import secure_filename  # noqa: E402
 from tablediff import APP_NAME, APP_VERSION, DEFAULT_TABLE_MARKER, build_report_html  # noqa: E402
 from tablediff.assets import REPORT_JS  # noqa: E402
 from tablediff.core import ParseLimitError, ParseLimits  # noqa: E402
+from tablediff.report import MAX_REPORT_CHARS as DEFAULT_MAX_REPORT_CHARS  # noqa: E402
 from tablediff.web_limits import DEFAULT_WEB_PARSE_LIMITS  # noqa: E402
 
 
@@ -72,6 +73,7 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = get_int_env(
     "MAX_UPLOAD_SIZE", MAX_FILES * UPLOAD_LIMITS.max_file_bytes
 )
+MAX_REPORT_CHARS = get_int_env("MAX_REPORT_CHARS", DEFAULT_MAX_REPORT_CHARS)
 
 
 PORTAL_TEMPLATE = """
@@ -358,7 +360,9 @@ def compare() -> Response | tuple[str, int]:
                 raise ParseLimitError("Eine hochgeladene Datei ist zu gross.")
             input_files.append(target)
 
-        report = build_report_html(input_files, table_marker, UPLOAD_LIMITS)
+        report = build_report_html(
+            input_files, table_marker, UPLOAD_LIMITS, max_report_chars=MAX_REPORT_CHARS
+        )
 
     return Response(report, mimetype="text/html")
 

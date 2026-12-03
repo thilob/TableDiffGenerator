@@ -437,6 +437,8 @@ Häufige Werte:
 - `container.maxUploadSize`: maximale Uploadgröße in Bytes
 - `container.maxFileSize`: maximale Größe einer einzelnen Datei in Bytes
 - `container.maxTablesPerFile`: maximale Tabellenanzahl je Datei
+- `container.maxReportChars`: maximale Größe des erzeugten HTML-Berichts in
+  Zeichen, standardmäßig `20971520`
 - `ingress.enabled`: Ingress ein- oder ausschalten
 - `auth.enabled`: optionale Basic-Auth aktivieren, standardmäßig deaktiviert
 - `resources`: CPU- und Speichergrenzen

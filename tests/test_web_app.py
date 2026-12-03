@@ -3,6 +3,7 @@
 from io import BytesIO
 from pathlib import Path
 from unittest import TestCase
+from unittest.mock import patch
 
 from Docker.web_app import MAX_FILES, app
 from tablediff import APP_VERSION
@@ -48,3 +49,13 @@ class WebAppTests(TestCase):
 
         self.assertEqual(400, response.status_code)
         self.assertIn("Bitte 1 bis 4 HTML-Dateien auswählen.", response.get_data(as_text=True))
+
+    def test_compare_enforces_configured_report_limit(self) -> None:
+        source = (PROJECT_ROOT / "testdata" / "tablediff_ui5_a.html").read_bytes()
+        with patch("Docker.web_app.MAX_REPORT_CHARS", 1024):
+            response = self.client.post(
+                "/compare", data={"files": (BytesIO(source), "input.html")}
+            )
+
+        self.assertEqual(400, response.status_code)
+        self.assertIn("Der erzeugte Report ist zu gross.", response.get_data(as_text=True))

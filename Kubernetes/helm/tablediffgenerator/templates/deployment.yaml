@@ -43,6 +43,8 @@ spec:
               value: {{ .Values.container.maxCellsPerTable | quote }}
             - name: MAX_CELL_CHARS
               value: {{ .Values.container.maxCellChars | quote }}
+            - name: MAX_REPORT_CHARS
+              value: {{ .Values.container.maxReportChars | quote }}
             {{- if .Values.auth.enabled }}
             - name: WEB_USERNAME
               valueFrom:

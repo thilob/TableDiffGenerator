@@ -17,6 +17,7 @@ services:
       MAX_ROWS_PER_TABLE: "50000"
       MAX_CELLS_PER_TABLE: "100000"
       MAX_CELL_CHARS: "4096"
+      MAX_REPORT_CHARS: "20971520"
     read_only: true
     tmpfs:
       - /tmp:size=64m,mode=1777

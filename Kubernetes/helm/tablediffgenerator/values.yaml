@@ -26,6 +26,7 @@ container:
   maxRowsPerTable: "50000"
   maxCellsPerTable: "100000"
   maxCellChars: "4096"
+  maxReportChars: "20971520"
 
 ingress:
   enabled: false
