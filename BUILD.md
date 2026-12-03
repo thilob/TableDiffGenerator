@@ -97,6 +97,18 @@ Zielsystems. Bei fehlender Visual-C++-Runtime installiere das aktuelle
 Die Build-Prüfung liest den Inhalt der fertigen EXE und schlägt fehl, falls
 die Microsoft-Runtime in das Paket aufgenommen wurde.
 
+Die gebündelten Windows-Binärdateien von CPython haben eigene Bedingungen
+für eingebetteten Microsoft-Code. Die Prüfung der DLL-Dateinamen deckt
+diesen Code nicht ab. Der Windows-Build bleibt bis zur Klärung dieser
+Bedingungen ein Testpaket. Für die Weitergabe ohne gebündelte
+Windows-Binärdateien stellt der Workflow ein separates Quellarchiv bereit.
+Damit kann der Empfänger die Anwendung mit einer separat installierten
+Python-Version starten:
+
+```powershell
+python compare_codeplug_html.py
+```
+
 Prüfe den Release-Kandidaten vor der Freigabe auf einem sauberen Windows
 10- oder 11-x64-System. Starte die GUI, erzeuge mit zwei Beispieldateien
 einen Bericht und exportiere und importiere einen Prüfvermerk.

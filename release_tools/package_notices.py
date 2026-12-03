@@ -76,6 +76,9 @@ def package_notices(executable: Path, destination: Path) -> None:
             executable.with_name("native-library-inputs.json"), destination
         ))
     elif sys.platform == "win32":
+        shutil.copytree(
+            Path(__file__).with_name("windows-notices"), destination, dirs_exist_ok=True
+        )
         sources.append(
             f"CPython Windows dependency versions: https://github.com/python/cpython/blob/v{version}/PCbuild/get_externals.bat"
         )
