@@ -21,10 +21,22 @@ Aktuelle Programmversion: `0.9`
 - Inhaltsverzeichnis mit Suchfunktion
 - Schaltflächen zum Auf- und Zuklappen aller Tabellen
 - Navigation zurück zum Dateianfang pro Tabelle
+- Prüfvermerke pro Vergleichszeile mit bis zu 256 Zeichen und einem Häkchen „Geprüft“
 - einfache GUI für Linux und Windows
 - begrenzte Eingabegrößen zum Schutz vor übergroßen HTML-Reports
 - Security-Header und optionale Basic-Auth in der Webversion
 - keine externen Python-Abhängigkeiten
+
+Im HTML-Report zeigt die Auswahl **Prüfstatus** geprüfte und ungeprüfte Zeilen
+gemeinsam oder jeweils einzeln an. Sie lässt sich mit den Filtern für
+Übereinstimmungen, Abweichungen und fehlende Werte
+kombinieren. **Prüfvermerke exportieren** speichert den Bearbeitungsstand als
+JSON-Datei mit demselben Namen wie der geöffnete HTML-Bericht, etwa
+`vergleich.html` und `vergleich.json`. Hat der Bericht im Browser keinen
+HTML-Dateinamen, heißt der Export `pruefvermerke.json`.
+**Prüfvermerke importieren** ersetzt die aktuellen Vermerke durch
+den gespeicherten Stand desselben Vergleichs. Vor dem Schließen oder Neuladen
+des Reports müssen Änderungen exportiert werden, um sie später wieder zu laden.
 
 ## Projektstruktur
 

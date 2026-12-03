@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import os
+import re
+import subprocess
+import sys
 import webbrowser
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .assets import GUI_COLORS
 from .metadata import APP_NAME, APP_VERSION, DEFAULT_TABLE_MARKER
 from .report import build_report
 
@@ -13,13 +16,81 @@ if TYPE_CHECKING:
 
 
 def load_tkinter_gui_modules() -> None:
-    global tk, filedialog, messagebox, ttk
+    global tk, filedialog, font, messagebox, ttk
 
     if "tk" in globals():
         return
 
     import tkinter as tk
-    from tkinter import filedialog, messagebox, ttk
+    from tkinter import filedialog, font, messagebox, ttk
+
+
+def prefers_dark_mode() -> bool:
+    if sys.platform == "win32":
+        import ctypes
+        import winreg
+        from ctypes import wintypes
+
+        class HighContrast(ctypes.Structure):
+            _fields_ = [
+                ("size", wintypes.UINT),
+                ("flags", wintypes.DWORD),
+                ("scheme", ctypes.c_void_p),
+            ]
+
+        contrast = HighContrast()
+        contrast.size = ctypes.sizeof(contrast)
+        spi_get_high_contrast = 0x0042
+        high_contrast_on = 0x0001
+        if not ctypes.windll.user32.SystemParametersInfoW(
+            spi_get_high_contrast, contrast.size, ctypes.byref(contrast), 0
+        ) or contrast.flags & high_contrast_on:
+            return False
+
+        try:
+            with winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER,
+                r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+            ) as key:
+                return winreg.QueryValueEx(key, "AppsUseLightTheme")[0] == 0
+        except OSError:
+            return False
+
+    if not sys.platform.startswith("linux"):
+        return False
+
+    # A frozen build must use the system libraries for desktop utilities.
+    env = os.environ.copy()
+    if getattr(sys, "frozen", False):
+        original_path = env.pop("LD_LIBRARY_PATH_ORIG", None)
+        if original_path is None:
+            env.pop("LD_LIBRARY_PATH", None)
+        else:
+            env["LD_LIBRARY_PATH"] = original_path
+
+    commands = [
+        (
+            "gdbus", "call", "--session", "--dest", "org.freedesktop.portal.Desktop",
+            "--object-path", "/org/freedesktop/portal/desktop",
+            "--method", "org.freedesktop.portal.Settings.ReadOne",
+            "org.freedesktop.appearance", "color-scheme",
+        ),
+        ("gsettings", "get", "org.gnome.desktop.interface", "color-scheme"),
+    ]
+    for command in commands:
+        try:
+            result = subprocess.run(
+                command, capture_output=True, text=True, timeout=1, env=env, check=True
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if command[0] == "gdbus":
+            scheme = re.search(r"\buint32 ([12])\b", result.stdout)
+            if scheme:
+                return scheme[1] == "1"
+        else:
+            return result.stdout.strip() == "'prefer-dark'"
+    return False
 
 
 class TableDiffGui:
@@ -43,171 +114,109 @@ class TableDiffGui:
         self._fit_window_to_content()
 
     def _configure_style(self) -> None:
-        self.root.configure(background=GUI_COLORS["background"])
         style = ttk.Style(self.root)
-        if "clam" in style.theme_names():
+        if prefers_dark_mode() and "clam" in style.theme_names():
             style.theme_use("clam")
+            style.configure(
+                ".",
+                background="#292c30",
+                foreground="#f2f3f4",
+                bordercolor="#737981",
+                lightcolor="#484d54",
+                darkcolor="#202226",
+                selectbackground="#94bdf5",
+                selectforeground="#1a2433",
+            )
+            style.configure("TEntry", fieldbackground="#202226", insertcolor="#f2f3f4")
+            style.map(
+                "TEntry",
+                fieldbackground=[("disabled", "#292c30"), ("readonly", "#292c30")],
+            )
+            style.map("TButton", background=[("pressed", "#515861"), ("active", "#3c4148")])
+            style.configure(
+                "TCheckbutton", indicatorbackground="#202226", indicatorforeground="#f2f3f4"
+            )
+            style.map(
+                "TCheckbutton",
+                background=[("active", "#3c4148")],
+                indicatorbackground=[("selected", "#94bdf5"), ("!selected", "#202226")],
+                indicatorforeground=[("selected", "#1a2433"), ("!selected", "#f2f3f4")],
+            )
+            self.root.configure(background=style.lookup("TFrame", "background"))
 
-        default_font = ("Arial", 10)
-        title_font = ("Arial", 16)
-        section_font = ("Arial", 11, "bold")
-
-        style.configure(
-            ".",
-            font=default_font,
-            background=GUI_COLORS["background"],
-            foreground=GUI_COLORS["text"],
-        )
-        style.configure("Ui5Page.TFrame", background=GUI_COLORS["background"])
-        style.configure(
-            "Ui5Panel.TFrame",
-            background=GUI_COLORS["panel"],
-            relief="solid",
-            borderwidth=1,
-        )
-        style.configure("Ui5PanelHeader.TFrame", background=GUI_COLORS["panel_header"])
-        style.configure("Ui5Toolbar.TFrame", background=GUI_COLORS["panel"])
-        style.configure(
-            "Ui5Label.TLabel",
-            background=GUI_COLORS["panel"],
-            foreground=GUI_COLORS["label"],
-        )
-        style.configure(
-            "Ui5Text.TLabel",
-            background=GUI_COLORS["panel"],
-            foreground=GUI_COLORS["text"],
-        )
-        style.configure(
-            "Ui5Title.TLabel",
-            background=GUI_COLORS["panel"],
-            foreground=GUI_COLORS["text"],
-            font=title_font,
-        )
-        style.configure(
-            "Ui5Section.TLabel",
-            background=GUI_COLORS["panel_header"],
-            foreground=GUI_COLORS["text"],
-            font=section_font,
-        )
-        style.configure(
-            "Ui5Status.TLabel",
-            background=GUI_COLORS["background"],
-            foreground=GUI_COLORS["label"],
-        )
-        style.configure(
-            "Ui5.TEntry",
-            fieldbackground="#ffffff",
-            foreground=GUI_COLORS["text"],
-            padding=5,
-        )
-        style.configure(
-            "Ui5.TButton",
-            background="#ffffff",
-            foreground=GUI_COLORS["link"],
-            bordercolor=GUI_COLORS["link"],
-            lightcolor="#ffffff",
-            darkcolor="#ffffff",
-            padding=(10, 6),
-        )
-        style.map("Ui5.TButton", background=[("active", GUI_COLORS["button_hover"])])
-        style.configure(
-            "Ui5Primary.TButton",
-            background=GUI_COLORS["link"],
-            foreground="#ffffff",
-            bordercolor=GUI_COLORS["link"],
-            lightcolor=GUI_COLORS["link"],
-            darkcolor=GUI_COLORS["link"],
-            padding=(14, 7),
-        )
-        style.map(
-            "Ui5Primary.TButton",
-            background=[("active", "#0854a0")],
-            foreground=[("active", "#ffffff")],
-        )
-        style.configure(
-            "Ui5.TCheckbutton",
-            background=GUI_COLORS["panel"],
-            foreground=GUI_COLORS["text"],
-        )
+        default_font = font.nametofont("TkDefaultFont", root=self.root)
+        title_font = (default_font.actual("family"), 16)
+        section_font = (default_font.actual("family"), 11, "bold")
+        style.configure("Title.TLabel", font=title_font)
+        style.configure("Section.TLabel", font=section_font)
+        style.configure("Panel.TFrame", relief="solid", borderwidth=1)
+        style.configure("Compare.TEntry", padding=5)
+        style.configure("Compare.TButton", padding=(10, 6))
 
     def _build(self) -> None:
         self.root.columnconfigure(0, weight=1)
         self.root.rowconfigure(1, weight=1)
 
-        shellbar = tk.Frame(self.root, background=GUI_COLORS["shell"], height=48)
+        shellbar = ttk.Frame(self.root, padding=(20, 12))
         shellbar.grid(row=0, column=0, sticky="ew")
-        shellbar.grid_propagate(False)
-        shellbar.columnconfigure(1, weight=1)
-        tk.Label(
-            shellbar,
-            text=APP_NAME,
-            background=GUI_COLORS["shell"],
-            foreground=GUI_COLORS["shell_text"],
-            font=("Arial", 11, "bold"),
-            padx=20,
-        ).grid(row=0, column=0, sticky="w")
-        tk.Label(
-            shellbar,
-            text="Codeplug Vergleich",
-            background=GUI_COLORS["shell"],
-            foreground="#d3dce6",
-            font=("Arial", 10),
-        ).grid(row=0, column=1, sticky="w")
+        ttk.Label(shellbar, text=APP_NAME, style="Section.TLabel").grid(
+            row=0, column=0, sticky="w", padx=(0, 12)
+        )
+        ttk.Label(shellbar, text="Codeplug Vergleich").grid(row=0, column=1, sticky="w")
 
-        page = ttk.Frame(self.root, padding=16, style="Ui5Page.TFrame")
+        page = ttk.Frame(self.root, padding=16)
         page.grid(row=1, column=0, sticky="nsew")
         page.columnconfigure(0, weight=1)
         page.rowconfigure(1, weight=1)
 
-        header = ttk.Frame(page, padding=(18, 14), style="Ui5Panel.TFrame")
+        header = ttk.Frame(page, padding=(18, 14), style="Panel.TFrame")
         header.grid(row=0, column=0, sticky="ew", pady=(0, 12))
         header.columnconfigure(0, weight=1)
-        ttk.Label(header, text="Codeplug Vergleich", style="Ui5Title.TLabel").grid(
+        ttk.Label(header, text="Codeplug Vergleich", style="Title.TLabel").grid(
             row=0, column=0, sticky="w"
         )
         ttk.Label(
             header,
             text="HTML-Dateien auswählen und einen UI5-ähnlichen Vergleichsreport erzeugen.",
-            style="Ui5Label.TLabel",
         ).grid(row=1, column=0, sticky="w", pady=(4, 0))
 
-        panel = ttk.Frame(page, style="Ui5Panel.TFrame")
+        panel = ttk.Frame(page, style="Panel.TFrame")
         panel.grid(row=1, column=0, sticky="nsew")
         panel.columnconfigure(0, weight=1)
 
-        panel_header = ttk.Frame(panel, padding=(14, 10), style="Ui5PanelHeader.TFrame")
+        panel_header = ttk.Frame(panel, padding=(14, 10))
         panel_header.grid(row=0, column=0, sticky="ew")
         ttk.Label(
-            panel_header, text="Vergleichsparameter", style="Ui5Section.TLabel"
+            panel_header, text="Vergleichsparameter", style="Section.TLabel"
         ).grid(row=0, column=0, sticky="w")
 
-        frame = ttk.Frame(panel, padding=14, style="Ui5Toolbar.TFrame")
+        frame = ttk.Frame(panel, padding=14)
         frame.grid(row=1, column=0, sticky="nsew")
         frame.columnconfigure(1, weight=1)
 
-        ttk.Label(frame, text="HTML-Dateien", style="Ui5Text.TLabel").grid(
+        ttk.Label(frame, text="HTML-Dateien").grid(
             row=0, column=0, columnspan=3, sticky="w"
         )
         for index, file_var in enumerate(self.file_vars, start=1):
             row = index
-            ttk.Label(frame, text=f"Datei {index}", style="Ui5Label.TLabel").grid(
+            ttk.Label(frame, text=f"Datei {index}").grid(
                 row=row, column=0, sticky="w", pady=4
             )
-            ttk.Entry(frame, textvariable=file_var, style="Ui5.TEntry").grid(
+            ttk.Entry(frame, textvariable=file_var, style="Compare.TEntry").grid(
                 row=row, column=1, sticky="ew", padx=10, pady=4
             )
             ttk.Button(
                 frame,
                 text="Auswählen",
-                style="Ui5.TButton",
+                style="Compare.TButton",
                 command=lambda i=index - 1: self._select_input(i),
             ).grid(row=row, column=2, sticky="ew", pady=3)
 
         marker_row = 5
-        ttk.Label(frame, text="Tabellen-Suchbegriff", style="Ui5Label.TLabel").grid(
+        ttk.Label(frame, text="Tabellen-Suchbegriff").grid(
             row=marker_row, column=0, sticky="w", pady=(14, 4)
         )
-        ttk.Entry(frame, textvariable=self.marker_var, style="Ui5.TEntry").grid(
+        ttk.Entry(frame, textvariable=self.marker_var, style="Compare.TEntry").grid(
             row=marker_row,
             column=1,
             columnspan=2,
@@ -217,16 +226,16 @@ class TableDiffGui:
         )
 
         output_row = 6
-        ttk.Label(frame, text="Ausgabedatei", style="Ui5Label.TLabel").grid(
+        ttk.Label(frame, text="Ausgabedatei").grid(
             row=output_row, column=0, sticky="w", pady=4
         )
-        ttk.Entry(frame, textvariable=self.output_var, style="Ui5.TEntry").grid(
+        ttk.Entry(frame, textvariable=self.output_var, style="Compare.TEntry").grid(
             row=output_row, column=1, sticky="ew", padx=10, pady=4
         )
         ttk.Button(
             frame,
             text="Speichern unter",
-            style="Ui5.TButton",
+            style="Compare.TButton",
             command=self._select_output,
         ).grid(row=output_row, column=2, sticky="ew", pady=4)
 
@@ -234,23 +243,22 @@ class TableDiffGui:
             frame,
             text="Report nach dem Erzeugen öffnen",
             variable=self.open_report_var,
-            style="Ui5.TCheckbutton",
         ).grid(row=7, column=0, columnspan=3, sticky="w", pady=(10, 4))
 
-        action_frame = ttk.Frame(frame, style="Ui5Toolbar.TFrame")
+        action_frame = ttk.Frame(frame)
         action_frame.grid(row=8, column=0, columnspan=3, sticky="ew", pady=(14, 4))
         action_frame.columnconfigure(0, weight=1)
         ttk.Button(
             action_frame,
             text="Vergleich starten",
-            style="Ui5Primary.TButton",
+            style="Compare.TButton",
             command=self._run_compare,
         ).grid(row=0, column=1)
         ttk.Button(
-            action_frame, text="Beenden", style="Ui5.TButton", command=self.root.destroy
+            action_frame, text="Beenden", style="Compare.TButton", command=self.root.destroy
         ).grid(row=0, column=2, padx=(8, 0))
 
-        ttk.Label(page, textvariable=self.status_var, style="Ui5Status.TLabel").grid(
+        ttk.Label(page, textvariable=self.status_var).grid(
             row=2, column=0, sticky="w", pady=(10, 0)
         )
 

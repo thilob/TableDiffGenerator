@@ -204,6 +204,11 @@ td:first-child{font-weight:700;background:#fafafa}
 .different{background:var(--sapWarningBackground);box-shadow:inset 4px 0 0 var(--sapWarningBorderColor)}
 .missing{background:var(--sapErrorBackground);box-shadow:inset 4px 0 0 var(--sapErrorBorderColor)}
 .empty{color:var(--sapContent_LabelColor)}
+.review-cell{min-width:12rem}
+.review-comment.ui5-input{box-sizing:border-box;width:100%;height:auto;resize:vertical;font-family:inherit}
+.review-cell label,#review-toolbar label{display:inline-flex;align-items:center;gap:4px}
+#review-toolbar{margin-top:12px}
+#review-status:empty{display:none}
 @media (max-width:700px){
     .ui5-shellbar{padding:0 16px}
     .ui5-shell-subtitle{display:none}
@@ -246,14 +251,113 @@ function filterTable(id,status,trigger){
     var nextStatus=status;
     if(trigger&&trigger.classList.contains('summary-label-active')){nextStatus='all';}
     table.open=true;
-    table.querySelectorAll('tbody tr').forEach(function(row){
-        row.style.display=nextStatus==='all'||row.dataset.status===nextStatus?'':'none';
-    });
+    table.dataset.filterStatus=nextStatus;
+    applyRowFilters(table);
     table.querySelectorAll('.summary-label').forEach(function(label){
         label.classList.toggle('summary-label-active', nextStatus!=='all'&&label.dataset.status===nextStatus);
     });
 }
+function applyRowFilters(table){
+    const status=table.dataset.filterStatus;
+    const reviewFilter=document.getElementById('review-filter').value;
+    table.querySelectorAll('tbody tr').forEach(function(row){
+        const checked=row.querySelector('.review-checked');
+        const matchesStatus=!status || status==='all' || row.dataset.status===status;
+        const matchesReview=reviewFilter==='all' ||
+            (checked && checked.checked===(reviewFilter==='checked'));
+        row.hidden=!matchesStatus || !matchesReview;
+    });
+}
+function reviewDownloadName(){
+    const urlName=window.location.pathname.split('/').pop();
+    let reportName=urlName;
+    try{
+        reportName=decodeURIComponent(urlName);
+    }catch(error){
+        if(!(error instanceof URIError)){throw error;}
+    }
+    return /.+\.html?$/i.test(reportName)
+        ? reportName.replace(/\.html?$/i, '.json')
+        : 'pruefvermerke.json';
+}
+function setupReviewNotes(){
+    const comparisonId=document.getElementById('review-toolbar').dataset.comparisonId;
+    const status=document.getElementById('review-status');
+    const fileInput=document.getElementById('review-file');
+    const reviewFilter=document.getElementById('review-filter');
+    const rows=new Map();
+    document.querySelectorAll('[data-review-id]').forEach(function(row){
+        rows.set(row.dataset.reviewId, {
+            comment:row.querySelector('.review-comment'),
+            checked:row.querySelector('.review-checked')
+        });
+    });
+    function refreshFilters(){
+        document.querySelectorAll('.codeplug-table').forEach(applyRowFilters);
+    }
+    reviewFilter.addEventListener('change', refreshFilters);
+    document.querySelector('main').addEventListener('change', function(event){
+        if(reviewFilter.value!=='all' && event.target.matches('.review-checked')){
+            applyRowFilters(event.target.closest('.codeplug-table'));
+        }
+    });
+    document.getElementById('review-export').addEventListener('click', function(){
+        const notes=[];
+        rows.forEach(function(fields,id){
+            if(fields.comment.value || fields.checked.checked){
+                notes.push({id:id, comment:fields.comment.value, checked:fields.checked.checked});
+            }
+        });
+        const data=JSON.stringify({version:1, comparisonId:comparisonId, notes:notes}, null, 2);
+        const url=URL.createObjectURL(new Blob([data], {type:'application/json'}));
+        const link=document.createElement('a');
+        link.href=url;
+        link.download=reviewDownloadName();
+        link.click();
+        setTimeout(function(){URL.revokeObjectURL(url);}, 1000);
+    });
+    document.getElementById('review-import').addEventListener('click', function(){
+        fileInput.click();
+    });
+    fileInput.addEventListener('change', async function(){
+        const file=fileInput.files[0];
+        fileInput.value='';
+        if(!file){return;}
+
+        const notes=new Map();
+        try{
+            const data=JSON.parse(await file.text());
+            if(!data || data.version!==1 || !Array.isArray(data.notes)){
+                throw new Error('Das Dateiformat der Prüfvermerke ist ungültig.');
+            }
+            if(data.comparisonId!==comparisonId){
+                throw new Error('Die Prüfvermerke gehören zu einem anderen Vergleich.');
+            }
+            for(const note of data.notes){
+                if(!note || !rows.has(note.id) || notes.has(note.id) ||
+                    typeof note.comment!=='string' || note.comment.length>256 ||
+                    typeof note.checked!=='boolean'){
+                    throw new Error('Die Datei enthält ungültige Prüfvermerke.');
+                }
+                notes.set(note.id,note);
+            }
+        }catch(error){
+            status.textContent=error instanceof SyntaxError
+                ? 'Die Datei enthält kein gültiges JSON.'
+                : error.message;
+            return;
+        }
+        rows.forEach(function(fields,id){
+            const note=notes.get(id);
+            fields.comment.value=note ? note.comment : '';
+            fields.checked.checked=note ? note.checked : false;
+        });
+        refreshFilters();
+        status.textContent='Prüfvermerke geladen.';
+    });
+}
 document.addEventListener('DOMContentLoaded', function(){
+    setupReviewNotes();
     document.querySelectorAll('[data-action="open-all"]').forEach(function(button){
         button.addEventListener('click', function(){setAllDetails(true);});
     });
@@ -282,17 +386,3 @@ document.addEventListener('DOMContentLoaded', function(){
     });
 });
 """
-
-
-GUI_COLORS = {
-    "background": "#f5f6f7",
-    "shell": "#354a5f",
-    "shell_text": "#ffffff",
-    "panel": "#ffffff",
-    "panel_header": "#f7f7f7",
-    "border": "#d9d9d9",
-    "text": "#1d2d3e",
-    "label": "#556b82",
-    "link": "#0a6ed1",
-    "button_hover": "#ebf5fe",
-}

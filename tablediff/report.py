@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import html
+import json
 from collections import Counter, OrderedDict
+from hashlib import sha256
 from pathlib import Path
 
 from .assets import REPORT_CSS, REPORT_JS
@@ -20,6 +22,11 @@ from .metadata import APP_NAME
 MAX_REPORT_CHARS = 20 * 1024 * 1024
 
 
+def review_id(value: object) -> str:
+    encoded = json.dumps(value, sort_keys=True, separators=(",", ":"))
+    return sha256(encoded.encode("ascii")).hexdigest()
+
+
 def build_report_html(
     input_files: list[Path],
     table_marker: str,
@@ -29,6 +36,9 @@ def build_report_html(
         parse_codeplug_tables(path, table_marker, limits) for path in input_files
     ]
     table_titles = ordered_union(parsed_files)
+    comparison_id = review_id(
+        [{title: table.rows for title, table in tables.items()} for tables in parsed_files]
+    )
     anchors = {
         title: make_anchor(title, index)
         for index, title in enumerate(table_titles, start=1)
@@ -71,6 +81,17 @@ def build_report_html(
         "<button class='ui5-button' type='button' data-action='close-all'>Alle Tabellen zuklappen</button>",
         "</div>",
         "</div>",
+        f"<div id='review-toolbar' class='ui5-toolbar' data-comparison-id='{comparison_id}'>",
+        "<button id='review-export' class='ui5-button' type='button'>Prüfvermerke exportieren</button>",
+        "<button id='review-import' class='ui5-button' type='button'>Prüfvermerke importieren</button>",
+        "<input id='review-file' type='file' accept='.json,application/json' hidden>",
+        "<label>Prüfstatus <select id='review-filter'>",
+        "<option value='all'>Geprüfte und ungeprüfte</option>",
+        "<option value='checked'>Nur geprüfte</option>",
+        "<option value='pending'>Nur ungeprüfte</option>",
+        "</select></label>",
+        "</div>",
+        "<p id='review-status' role='status'></p>",
         "<div class='ui5-kpis'>",
         f"<div class='ui5-kpi'><span class='ui5-kpi-value'>{len(input_files)}</span><span class='ui5-kpi-label'>Dateien</span></div>",
         f"<div class='ui5-kpi'><span class='ui5-kpi-value'>{len(table_titles)}</span><span class='ui5-kpi-label'>Tabellen</span></div>",
@@ -141,7 +162,7 @@ def build_report_html(
         report_parts.append("<thead><tr><th>Key</th>")
         for path in input_files:
             report_parts.append(f"<th>{html.escape(path.name)}</th>")
-        report_parts.append("</tr></thead><tbody>")
+        report_parts.append("<th scope='col'>Prüfvermerk</th></tr></thead><tbody>")
         if not keys:
             report_parts.append(
                 render_row(
@@ -153,7 +174,9 @@ def build_report_html(
                 values = [
                     rows.get(key) if key in rows else None for rows in per_file_rows
                 ]
-                report_parts.append(render_row(key, values, row_status(values)))
+                report_parts.append(
+                    render_row(key, values, row_status(values), review_id([title, key]))
+                )
 
         report_parts.append("</tbody></table>")
         report_parts.append("</div>")
@@ -194,9 +217,13 @@ def render_summary_metrics(anchor: str, counts: Counter[str]) -> str:
     )
 
 
-def render_row(key: str, values: list[str | None], status: str) -> str:
+def render_row(
+    key: str, values: list[str | None], status: str, row_id: str | None = None
+) -> str:
+    review_attribute = f" data-review-id='{row_id}'" if row_id else ""
     cells = [
-        f"<tr data-status='{html.escape(status, quote=True)}'><td>{html.escape(key)}</td>"
+        f"<tr data-status='{html.escape(status, quote=True)}'{review_attribute}>"
+        f"<td>{html.escape(key)}</td>"
     ]
     for value in values:
         css_class = value_class(values, value)
@@ -205,5 +232,16 @@ def render_row(key: str, values: list[str | None], status: str) -> str:
             cells.append(f"<td class='{css_class} empty'>&nbsp;</td>")
         else:
             cells.append(f"<td class='{css_class}'>{html.escape(display_value)}</td>")
+    if row_id:
+        label = html.escape(key, quote=True)
+        cells.append(
+            "<td class='review-cell'>"
+            f"<textarea class='ui5-input review-comment' rows='2' maxlength='256' "
+            f"aria-label='Kommentar zu {label}' placeholder='Kommentar'></textarea>"
+            f"<label><input type='checkbox' class='review-checked' "
+            f"aria-label='Geprüft: {label}'> Geprüft</label></td>"
+        )
+    else:
+        cells.append("<td></td>")
     cells.append("</tr>")
     return "".join(cells)
