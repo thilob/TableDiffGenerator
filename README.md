@@ -30,7 +30,8 @@ Aktuelle Programmversion: `1.0.3`
 - Security-Header und optionale Basic-Auth in der Webversion
 - keine externen Python-Abhängigkeiten für CLI und GUI
 
-Im HTML-Report zeigt die Auswahl **Prüfstatus** geprüfte und ungeprüfte Zeilen
+Im Abschnitt **Tabellenfilter** des HTML-Reports zeigt die Auswahl **Prüfstatus**
+geprüfte und ungeprüfte Zeilen
 gemeinsam oder jeweils einzeln an. Sie lässt sich mit den Filtern für
 Übereinstimmungen, Abweichungen, fehlende Werte und Diff kombinieren. **Prüfvermerke exportieren** speichert den Bearbeitungsstand als
 JSON-Datei mit demselben Namen wie der geöffnete HTML-Bericht, etwa

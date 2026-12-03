@@ -213,7 +213,7 @@ td:first-child{font-weight:700;background:#fafafa}
 .empty{color:var(--sapContent_LabelColor)}
 .review-cell{min-width:12rem}
 .review-comment.ui5-input{box-sizing:border-box;width:100%;height:auto;resize:vertical;font-family:inherit}
-.review-cell label,#review-toolbar label{display:inline-flex;align-items:center;gap:4px}
+.review-cell label,.review-filter-label{display:inline-flex;align-items:center;gap:4px}
 #review-toolbar{margin-top:12px}
 #review-status:empty{display:none}
 @media (max-width:700px){
