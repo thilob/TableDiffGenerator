@@ -41,7 +41,12 @@ dist\tablediffgenerator.exe --version
 Workflow: `.github/workflows/build-release-assets.yml`
 
 Der Workflow wird manuell gestartet und erwartet eine Version ohne führendes
-`v`, z. B. `1.0.3`. Er erzeugt:
+`v`, z. B. `1.0.3`. Für Linux und Windows prüft er, ob diese Version mit
+`--version` übereinstimmt und ob das Paket einen HTML-Bericht erzeugt.
+Wähle auch den gewünschten Branch. `platform: all` baut alle Plattformen,
+`platform: windows` führt nur den Windows-Job aus.
+
+Mit `platform: all` entstehen:
 
 - `tablediffgenerator-linux-v<VERSION>.tar.gz`
 - `tablediffgenerator-linux-v<VERSION>.tar.gz.sha256`
@@ -49,6 +54,11 @@ Der Workflow wird manuell gestartet und erwartet eine Version ohne führendes
 - `tablediffgenerator-windows-v<VERSION>.zip.sha256`
 - `tablediffgenerator-macos-v<VERSION>.tar.gz`
 - `tablediffgenerator-macos-v<VERSION>.tar.gz.sha256`
+
+Der Windows-Job erzeugt zusätzlich `tablediffgenerator-source-v<VERSION>.zip`
+als separates Artefakt `windows-source-assets`. Die Workflow-Ausgabe besteht
+aus Actions-Artefakten. Ein GitHub-Release und ein Git-Tag müssen separat
+angelegt werden.
 
 Eigene HTML-Eingabedateien und erzeugte Reports werden nicht in Releases
 mitverpackt.
@@ -58,6 +68,13 @@ den Build ausgecheckten Projektquellcode und den Build-Skripten sowie
 `third-party/` mit Lizenzhinweisen und einem Verzeichnis der mitgelieferten
 nativen Dateien. Die Beispieldateien im Quellcode dienen den Build-Tests.
 Bewahre Quell- und Binärstand gemeinsam auf und liefere beide zusammen aus.
+
+Der Projektcode steht unter GPL-3.0-or-later. Die Windows-EXE ist unsigniert
+und bleibt ein Testbuild, bis die Bedingungen für den in den
+CPython-Windows-Binärdateien eingebetteten Microsoft-Code geklärt sind.
+Für die Weitergabe ohne diese Windows-Binärdateien ist das separate Quell-ZIP
+vorgesehen. Die [Build-Anleitung](BUILD.md#windows) nennt die Voraussetzungen
+und den GUI-Test auf einem sauberen Windows-Zielsystem.
 
 ## Container Package / GHCR
 
@@ -72,8 +89,8 @@ Image:
 ghcr.io/thilob/tablediffgenerator-web
 ```
 
-Der Workflow läuft automatisch bei Pushes auf `main`, wenn sich relevante
-Dateien ändern:
+Der Workflow läuft automatisch bei Pushes auf `main` und `Kubernetes`, wenn
+sich relevante Dateien ändern:
 
 - `.github/workflows/publish-container-package.yml`
 - `Docker/**`
@@ -93,6 +110,10 @@ Der Workflow veröffentlicht außerdem einen Commit-bezogenen Tag:
 ```text
 kubernetes-<kurzer-commit-sha>
 ```
+
+Der Commit-Tag verwendet die ersten zwölf Zeichen des Commit-Hashes. Builds
+auf dem Branch `Kubernetes` veröffentlichen die Kubernetes-Tags. Der Tag
+`latest` wird von Builds auf `main` aktualisiert.
 
 Beim manuellen Start kann über die Eingabe `image_tag` zusätzlich ein fester
 Versions-Tag wie `1.0.3` veröffentlicht werden. Ein Push nach `main` erzeugt

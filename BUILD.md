@@ -18,9 +18,9 @@ des erzeugten Programms und lässt es einen HTML-Vergleich erstellen. Der
 Linux-Runner verwendet Ubuntu 24.04. Prüfe das Paket zusätzlich auf der
 ältesten Linux-Distribution, die du unterstützen willst.
 
-Vor der Kundenauslieferung sind ein GUI-Test auf den Zielsystemen und
-überprüfbare Signaturen für die Release-Dateien vorgesehen. Der Workflow
-erzeugt derzeit SHA-256-Prüfsummen.
+Vor der Kundenauslieferung steht der GUI-Test auf sauberen Zielsystemen aus.
+Der Workflow erzeugt SHA-256-Prüfsummen. Eine Herausgebersignatur und ein
+GitHub-Herkunftsnachweis werden derzeit nicht erzeugt.
 
 ## Allgemeine Voraussetzungen
 
@@ -45,17 +45,18 @@ python3 --version
 
 Empfohlen ist Python 3.10 oder neuer.
 
-Falls Python oder `venv` fehlt, installiere die Pakete über deine
-Linux-Distribution. Beispiele:
+Die GUI benötigt Tcl/Tk. Ob die Python-Installation das Tk-Testfenster öffnen
+kann, zeigt `python3 -m tkinter`. Fehlende Pakete installierst du über deine
+Linux-Distribution.
 
 ```bash
-sudo apt install python3 python3-venv
+sudo apt install python3 python3-venv python3-tk
 ```
 
 oder auf Arch/Manjaro:
 
 ```bash
-sudo pacman -S python
+sudo pacman -S python tk
 ```
 
 ### 2. Build starten
@@ -69,8 +70,7 @@ Im Projektordner:
 Das Skript erledigt automatisch:
 
 - virtuelle Umgebung `.venv/` anlegen, falls sie fehlt
-- `pip` aktualisieren
-- PyInstaller installieren
+- die festgelegte PyInstaller-Version installieren
 - Programm bauen
 
 ### 3. Fertiges Programm starten
@@ -94,8 +94,8 @@ Versionsprüfung:
 Die x64-EXE für Windows 10 und 11 nutzt die Microsoft-C/C++-Runtime des
 Zielsystems. Bei fehlender Visual-C++-Runtime installiere das aktuelle
 [Microsoft Visual C++ Redistributable für x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/).
-Die Build-Prüfung liest den Inhalt der fertigen EXE und schlägt fehl, falls
-die Microsoft-Runtime in das Paket aufgenommen wurde.
+Die Build-Prüfung liest den Inhalt der fertigen EXE und schlägt fehl, wenn
+sie die ausgeschlossenen Microsoft-Runtime-DLLs im Paket findet.
 
 Die gebündelten Windows-Binärdateien von CPython haben eigene Bedingungen
 für eingebetteten Microsoft-Code. Die Prüfung der DLL-Dateinamen deckt
@@ -121,8 +121,8 @@ Installiere Python von:
 
 Wichtig im Installer:
 
-- Haken bei `Add python.exe to PATH` setzen
-- danach Installation abschliessen
+- bei Verwendung des klassischen Installers `Add python.exe to PATH` aktivieren
+- Tcl/Tk für die GUI mitinstallieren
 
 Öffne danach `cmd.exe` oder PowerShell und prüfe:
 
@@ -130,7 +130,8 @@ Wichtig im Installer:
 python --version
 ```
 
-Empfohlen ist Python 3.10 oder neuer.
+Empfohlen ist Python 3.10 oder neuer. Der Windows-Workflow verwendet
+Python 3.14.10 x64. Mit `python -m tkinter` lässt sich die GUI-Voraussetzung prüfen.
 
 ### 2. Projektordner öffnen
 
@@ -153,9 +154,9 @@ build-windows.bat
 Das Skript erledigt automatisch:
 
 - virtuelle Umgebung `.venv` anlegen, falls sie fehlt
-- `pip` aktualisieren
-- PyInstaller installieren
+- die festgelegte PyInstaller-Version installieren
 - Programm bauen
+- die EXE auf die ausgeschlossenen Runtime-DLLs prüfen
 
 ### 4. Fertiges Programm starten
 
@@ -191,15 +192,24 @@ macOS-Programm ersetzen.
 
 ## Tests
 
-Die Regressionstests können vor einem Build ohne zusätzliche Testbibliothek
-ausgeführt werden:
+Die Report-Tests verwenden ausschließlich `unittest` aus der Standardbibliothek:
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -p test_report.py -v
+```
+
+Für die vollständige Suite mit Webtests installiere die Web-Abhängigkeiten
+in der virtuellen Umgebung und führe alle Tests darin aus:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r Docker/requirements-web.txt
+.venv/bin/python -m unittest discover -s tests -v
 ```
 
 Unter Windows kann entsprechend `python` anstelle von `python3` verwendet
-werden.
+werden. Der Interpreter in der virtuellen Umgebung liegt unter
+`.venv\Scripts\python.exe`.
 
 ## Typische Probleme
 
@@ -257,4 +267,7 @@ Für GitHub-Releases gibt es zusätzlich den Workflow:
 .github/workflows/build-release-assets.yml
 ```
 
-Dieser Workflow baut Linux-, Windows- und macOS-Archive automatisch auf GitHub.
+Der Workflow wird manuell gestartet. `platform: all` baut Linux, Windows und
+macOS. `platform: windows` erstellt den Windows-Testbuild und das separate
+Quell-ZIP. Die Ausgabe findest du unter **Artifacts** im jeweiligen
+Actions-Lauf. Die [Release-Checkliste](RELEASE.md) beschreibt die Weitergabe.

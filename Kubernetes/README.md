@@ -1,9 +1,9 @@
 # TableDiffGenerator unter Kubernetes
 
-Diese Anleitung beschreibt einen einfachen Einstieg, um die Webversion von
-TableDiffGenerator in Kubernetes laufen zu lassen. Der Fokus liegt auf Rancher
-Desktop als lokale Spielumgebung. Rancher Server wird danach ähnlich genutzt,
-benötigt aber normalerweise eine erreichbare Container Registry.
+Diese Anleitung beschreibt den optionalen Kubernetes-Betrieb der Webversion.
+Die Windows- und Linux-Desktop-Builds benötigen keinen Cluster. Die Beispiele
+beginnen mit Rancher Desktop und verwenden für Rancher Server eine Registry,
+die der Cluster erreichen kann.
 
 ## Zielbild
 
@@ -100,16 +100,16 @@ deinen lokalen Docker-Image-Speicher zugreifen können.
 
 Die Values-Datei verwendet den fortlaufend aktualisierten Tag
 `kubernetes-latest`. Weil dessen `imagePullPolicy` standardmäßig
-`IfNotPresent` ist, lädt ein reiner Pod-Neustart nicht zwingend eine neue
-Image-Digest. Für eine reproduzierbare Installation wird deshalb der feste
-Release-Tag empfohlen:
+`IfNotPresent` ist, kann ein neuer Pod das lokal zwischengespeicherte Image
+verwenden. Für eine reproduzierbare Installation wähle den Commit-Tag eines
+erfolgreichen Builds. Das Beispiel verwendet einen bereits veröffentlichten Tag:
 
 ```bash
 helm upgrade --install tablediffgenerator Kubernetes/helm/tablediffgenerator \
   --namespace tablediff \
   --create-namespace \
   -f Kubernetes/helm/tablediffgenerator/values-ghcr.yaml \
-  --set image.tag=1.0.3
+  --set image.tag=kubernetes-49d47595b2f5
 ```
 
 Soll bewusst `kubernetes-latest` verfolgt werden, muss das Image erneut gezogen
@@ -376,15 +376,15 @@ Das Chart nutzt dann:
 ghcr.io/thilob/tablediffgenerator-web:kubernetes-latest
 ```
 
-Für einen stabilen Stand sollte auch auf Rancher Server der feste Release-Tag
-gesetzt werden:
+Für einen festen Stand wähle auch auf Rancher Server einen veröffentlichten
+Commit-Tag:
 
 ```bash
 helm upgrade --install tablediffgenerator Kubernetes/helm/tablediffgenerator \
   --namespace tablediff \
   --create-namespace \
   -f Kubernetes/helm/tablediffgenerator/values-ghcr.yaml \
-  --set image.tag=1.0.3
+  --set image.tag=kubernetes-49d47595b2f5
 ```
 
 Ein Beispiel mit einer eigenen Registry:
@@ -438,20 +438,27 @@ Häufige Werte:
 - `container.maxFileSize`: maximale Größe einer einzelnen Datei in Bytes
 - `container.maxTablesPerFile`: maximale Tabellenanzahl je Datei
 - `ingress.enabled`: Ingress ein- oder ausschalten
+- `auth.enabled`: optionale Basic-Auth aktivieren, standardmäßig deaktiviert
 - `resources`: CPU- und Speichergrenzen
+- `tmp.sizeLimit`: Größenlimit für das temporäre Upload-Verzeichnis `/tmp`
 
 Das Chart erlaubt standardmäßig einen Gesamt-Upload von `303554432` Bytes,
 eine Dateigröße von `83088608` Bytes und `15000` Tabellen je Datei. Diese
 Helm-Werte sind bewusst höher als die Standard- und Docker-Compose-Werte. Das
-Gesamtlimit gilt für den vollständigen Request; deshalb können nicht vier
-Dateien mit jeweils maximaler Größe gleichzeitig hochgeladen werden. Bei großen
-Reports sollten die Speichergrenzen unter `resources` anhand der realen Daten
-und der gleichzeitigen Anfragen erhöht und überwacht werden.
+Gesamtlimit gilt für den vollständigen Request einschließlich Multipart-Daten.
+Der Pod hat standardmäßig `512Mi` RAM und ein `64Mi` großes `/tmp`-Volume.
+Schon eine Datei unterhalb von `container.maxFileSize` kann daher das
+temporäre Verzeichnis überlasten. Die konfigurierten Upload-Grenzen geben an,
+welche Anfragen das Webportal annimmt. Sie garantieren keinen erfolgreichen
+Vergleich bei dieser Größe. Stimme Upload-, Temp- und RAM-Grenzen gemeinsam ab
+und teste typische Dateien sowie parallele Vergleiche.
 
 Werte können beim Installieren überschrieben werden:
 
 ```bash
 helm upgrade --install tablediffgenerator Kubernetes/helm/tablediffgenerator \
   --namespace tablediff \
-  --set container.maxUploadSize=67108864
+  --set container.maxUploadSize=33554432 \
+  --set container.maxFileSize=8388608 \
+  --set container.maxTablesPerFile=1500
 ```

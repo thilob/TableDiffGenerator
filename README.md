@@ -2,7 +2,7 @@
 
 TableDiffGenerator vergleicht bis zu vier HTML-Dateien, die Key/Value-Tabellen enthalten, und erzeugt daraus einen HTML-Vergleichsreport.
 
-Das Tool ist für exportierte Tabellenberichte gedacht, bei denen relevante Tabellen an einer gemeinsamen Überschrift erkannt werden. Standardmaessig sucht es nach Tabellenüberschriften mit `Codeplug\\`.
+Das Tool ist für exportierte Tabellenberichte gedacht, bei denen relevante Tabellen an einer gemeinsamen Überschrift erkannt werden. Standardmäßig sucht es nach Tabellenüberschriften mit `Codeplug\`.
 
 Als Vergleichgrundlage für iTM-Codeplugs ist ein Export als Benutzerbericht aus CPS Plus heraus notwendig (Codeplug in CPS Plus öffnen -> Datei -> Export -> Benutzerbericht Strg+J).
 
@@ -28,12 +28,13 @@ Aktuelle Programmversion: `1.0.3`
 - einfache GUI für Linux, Windows und macOS
 - Web-Limits für Uploads und Parser-Komplexität
 - Security-Header und optionale Basic-Auth in der Webversion
-- keine externen Python-Abhängigkeiten für CLI und GUI
+- keine zusätzlichen Pip-Pakete zur Laufzeit für CLI und GUI. Für die GUI aus
+  dem Quellcode wird eine Python-Installation mit Tkinter und Tcl/Tk benötigt.
 
 Im Abschnitt **Tabellenfilter** des HTML-Reports zeigt die Auswahl **Prüfstatus**
-geprüfte und ungeprüfte Zeilen
-gemeinsam oder jeweils einzeln an. Sie lässt sich mit den Filtern für
-Übereinstimmungen, Abweichungen, fehlende Werte und Diff kombinieren. **Prüfvermerke exportieren** speichert den Bearbeitungsstand als
+geprüfte und ungeprüfte Zeilen gemeinsam oder jeweils einzeln an. Sie lässt sich
+mit den Filtern für Übereinstimmungen, Abweichungen, fehlende Werte und Diff
+kombinieren. **Prüfvermerke exportieren** speichert den Bearbeitungsstand als
 JSON-Datei mit demselben Namen wie der geöffnete HTML-Bericht, etwa
 `vergleich.html` und `vergleich.json`. Hat der Bericht im Browser keinen
 HTML-Dateinamen, heißt der Export `pruefvermerke.json`.
@@ -57,6 +58,9 @@ und bestehende Build-Skripte erhalten.
 
 Die Desktop-Anwendung und die CLI lesen bis zu 32 MiB pro HTML-Eingabedatei.
 Der Bericht zeigt die Dateinamen der Eingaben ohne lokale Verzeichnispfade.
+Die Anwendung schreibt den Bericht zunächst in eine temporäre Datei und ersetzt
+die Zieldatei erst nach erfolgreichem Schreiben. Eine Eingabedatei kann nicht
+als Ziel verwendet werden.
 
 Für größere Vergleiche lassen sich die Grenzen beim Start über zwei
 Umgebungsvariablen setzen:
@@ -91,7 +95,10 @@ Ohne Kommandozeilenargumente startet die GUI:
 python3 compare_codeplug_html.py
 ```
 
-In der GUI können bis zu vier HTML-Dateien ausgewählt werden. Der Tabellen-Suchbegriff ist mit `Codeplug\\` vorbelegt und kann angepasst werden. Nach dem Start des Vergleichs wird der Report erzeugt und, wenn möglich, über die Betriebssystemfunktionen im Standardbrowser geöffnet.
+In der GUI können bis zu vier HTML-Dateien ausgewählt werden. Der Tabellen-Suchbegriff ist mit `Codeplug\` vorbelegt und kann angepasst werden. Die Option **Report nach
+dem Erzeugen öffnen** ist standardmäßig aktiv. Unter Windows und Linux
+orientiert sich die GUI beim Start soweit verfügbar an der hellen oder dunklen
+Systemdarstellung.
 
 Die Kommandozeile bleibt weiterhin nutzbar:
 
@@ -109,7 +116,7 @@ Bis zu vier Dateien sind möglich:
 python3 compare_codeplug_html.py file1.html file2.html file3.html file4.html -o vergleich.html
 ```
 
-Der Tabellen-Suchbegriff ist variabel. Standard ist `Codeplug\\`.
+Der Tabellen-Suchbegriff ist variabel. Standard ist `Codeplug\`.
 
 ```bash
 python3 compare_codeplug_html.py file1.html file2.html --table-marker "Codeplug\\" -o vergleich.html
@@ -131,7 +138,8 @@ Semikolon-Trennung, die sich unter anderem mit Excel öffnen lässt.
 Die vier Tabellenfilter `Übereinstimmungen`, `Abweichungen`, `Fehlende` und
 `Diff` können pro Tabelle einzeln oder gleichzeitig aktiviert werden. Bei
 mehreren aktiven Filtern wird eine Zeile angezeigt, sobald sie zu mindestens
-einem Filter passt. Ohne aktive Filter werden alle Zeilen angezeigt.
+einem Filter passt. Ohne aktive Statusfilter gelten nur die Einschränkungen
+durch den gewählten Prüfstatus.
 
 Dieselben Tabellenfilter stehen zusätzlich zentral im Kopf des Reports zur
 Verfügung. Eine dort gewählte Kombination wird auf alle Einzeltabellen
@@ -145,8 +153,10 @@ Abweichungen und Fehlende ausgewählt, sodass der vollständige Report exportier
 wird. `Diff` umfasst Abweichungen und fehlende Werte.
 
 Die Option `Tabellenfilter zusätzlich übernehmen` schränkt die zentrale
-Exportauswahl auf die aktuell sichtbaren Tabellenzeilen ein. Ohne diese Option
-ist der Export unabhängig von den pro Tabelle gesetzten Filtern.
+Exportauswahl auf die Zeilen ein, die den Tabellenfiltern und dem Prüfstatus
+entsprechen. Eingeklappte Tabellen werden dabei berücksichtigt. Ohne diese
+Option bestimmen allein die Exportfilter, welche Zeilen exportiert werden.
+Prüfvermerke mit Häkchen werden über den separaten JSON-Export gespeichert.
 
 Versionsausgabe:
 
@@ -174,11 +184,10 @@ Umgebungsvariablen gesetzt werden:
 WEB_USERNAME=tablediff WEB_PASSWORD='ein-langes-passwort' .venv/bin/python Docker/web_app.py
 ```
 
-Die Webversion setzt Upload- und Parser-Limits, damit öffentliche Instanzen
-gegen übergroße Eingaben geschützt sind. CLI, GUI und daraus gebaute
-Einzelprogramme verwenden diese Web-Limits nicht. Die wichtigsten Web-Limits
-sind in `tablediff/web_limits.py` gebündelt und per Umgebungsvariablen
-konfigurierbar:
+Die Webversion begrenzt Uploads und Parser-Komplexität. Die Desktop- und
+CLI-Grenzen werden separat eingestellt. Die Web-Standardwerte stehen in
+`tablediff/web_limits.py` und `Docker/web_app.py` und lassen sich per
+Umgebungsvariablen ändern:
 
 ```text
 MAX_UPLOAD_SIZE      gesamter Request, Standard und Docker Compose 33554432 Bytes,
@@ -187,10 +196,14 @@ MAX_FILE_SIZE        einzelne Datei, Standard und Docker Compose 8388608 Bytes,
                      Helm 83088608 Bytes
 MAX_TABLES_PER_FILE  Tabellen pro Datei, Standard und Docker Compose 1500,
                      Helm 15000
-MAX_ROWS_PER_TABLE   Zeilen pro Tabelle, Standard 50000
-MAX_CELLS_PER_TABLE  Zellen pro Tabelle, Standard 100000
-MAX_CELL_CHARS       Zeichen pro Tabellenzelle, Standard 4096
+MAX_ROWS_PER_TABLE   Zeilen pro Tabelle, Standard, Docker Compose und Helm 50000
+MAX_CELLS_PER_TABLE  Zellen pro Tabelle, Standard, Docker Compose und Helm 100000
+MAX_CELL_CHARS       Zeichen pro Tabellenzelle, Standard, Docker Compose und Helm 4096
 ```
+
+Der Webreport ist auf 20.971.520 Zeichen begrenzt. Bei Kubernetes müssen
+die Upload-Grenzen zur Größe von `/tmp` und zum RAM-Limit des Pods passen.
+Details stehen in der [Kubernetes-Anleitung](Kubernetes/README.md#wichtige-chart-werte).
 
 ### Docker
 
@@ -236,8 +249,9 @@ docker compose -f Docker/docker-compose.ghcr.yaml up -d --force-recreate
 ```
 
 Für reproduzierbare Installationen kann der `image`-Eintrag der Compose-Datei
-auf den festen Release-Tag
-`ghcr.io/thilob/tablediffgenerator-web:1.0.3` gesetzt werden.
+auf einen veröffentlichten Commit-Tag `kubernetes-<sha>` oder einen Image-Digest
+gesetzt werden. Ein Versions-Tag kann beim manuellen Container-Build vergeben
+werden.
 
 Gunicorn verwendet den Thread-Worker `gthread`, damit unvollständige oder
 langsame Verbindungen nicht den einzigen synchronen Worker blockieren. Die
@@ -290,8 +304,11 @@ dist\tablediffgenerator.exe --version
 
 ### GitHub Actions
 
-Der Workflow `.github/workflows/build-release-assets.yml` kann manuell gestartet
-werden und erzeugt Linux-, Windows- und macOS-Archive inklusive SHA256-Dateien.
+Der Workflow `.github/workflows/build-release-assets.yml` wird manuell gestartet.
+Mit `platform: all` baut er Linux, Windows und macOS, mit `platform: windows`
+nur Windows. Er lädt die Archive und SHA-256-Prüfsummen als Actions-Artefakte
+hoch. Für Windows gibt es zusätzlich ein Quell-ZIP. Die EXE ist ein
+unsignierter Testbuild. Details stehen in der [Build-Anleitung](BUILD.md#windows).
 
 Neue Releases sollen die Versionsnummer in `tablediff/metadata.py` erhöhen:
 
@@ -306,7 +323,9 @@ in `BUILD.md`.
 
 ## Hinweise
 
-Die Eingabe-HTML-Dateien und erzeugten Reports werden nicht versioniert. Die `.gitignore` schließt `*.html` und `*.htm` aus. Build-Artefakte wie `dist/`, `build/`, `*.zip` und `*.tar.gz` werden ebenfalls ignoriert.
+Eigene Eingabedateien, Reports und Build-Artefakte gehören nicht ins
+Repository. Die `.gitignore` schließt HTML-Dateien aus und lässt die
+Testdateien in `testdata/` ausdrücklich zu.
 
 Eine kompakte Sicherheitsbewertung für die Kundenauslieferung steht in
 `SECURITY_REVIEW.md`.
