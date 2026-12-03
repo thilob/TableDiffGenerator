@@ -1,15 +1,21 @@
 services:
   tablediff-web:
-    image: ghcr.io/thilob/tablediffgenerator-web:kubernetes-latest
+    image: ghcr.io/thilob/tablediffgenerator-web:latest
+    pull_policy: always
     ports:
       - "8080:8080"
     environment:
       PORT: "8080"
+      GUNICORN_WORKERS: "1"
+      GUNICORN_THREADS: "4"
+      GUNICORN_TIMEOUT: "120"
+      GUNICORN_GRACEFUL_TIMEOUT: "30"
+      GUNICORN_KEEP_ALIVE: "5"
       MAX_UPLOAD_SIZE: "33554432"
       MAX_FILE_SIZE: "8388608"
-      MAX_TABLES_PER_FILE: "300"
-      MAX_ROWS_PER_TABLE: "5000"
-      MAX_CELLS_PER_TABLE: "20000"
+      MAX_TABLES_PER_FILE: "1500"
+      MAX_ROWS_PER_TABLE: "50000"
+      MAX_CELLS_PER_TABLE: "100000"
       MAX_CELL_CHARS: "4096"
     read_only: true
     tmpfs:
@@ -18,4 +24,5 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    stop_grace_period: 40s
     restart: unless-stopped

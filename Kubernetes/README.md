@@ -98,6 +98,32 @@ helm upgrade --install tablediffgenerator Kubernetes/helm/tablediffgenerator \
 Das ist vor allem für Rancher Server oder andere Cluster sinnvoll, die nicht auf
 deinen lokalen Docker-Image-Speicher zugreifen können.
 
+Die Values-Datei verwendet den fortlaufend aktualisierten Tag
+`kubernetes-latest`. Weil dessen `imagePullPolicy` standardmäßig
+`IfNotPresent` ist, lädt ein reiner Pod-Neustart nicht zwingend eine neue
+Image-Digest. Für eine reproduzierbare Installation wird deshalb der feste
+Release-Tag empfohlen:
+
+```bash
+helm upgrade --install tablediffgenerator Kubernetes/helm/tablediffgenerator \
+  --namespace tablediff \
+  --create-namespace \
+  -f Kubernetes/helm/tablediffgenerator/values-ghcr.yaml \
+  --set image.tag=1.0.3
+```
+
+Soll bewusst `kubernetes-latest` verfolgt werden, muss das Image erneut gezogen
+und ein neuer Pod erzeugt werden:
+
+```bash
+helm upgrade --install tablediffgenerator Kubernetes/helm/tablediffgenerator \
+  --namespace tablediff \
+  -f Kubernetes/helm/tablediffgenerator/values-ghcr.yaml \
+  --set image.pullPolicy=Always
+kubectl -n tablediff rollout restart deployment/tablediffgenerator
+kubectl -n tablediff rollout status deployment/tablediffgenerator
+```
+
 ## 2. Namespace anlegen
 
 ```bash
@@ -303,12 +329,14 @@ kubectl delete namespace tablediff
 
 ## Ingress
 
-Ingress ist die aktive Standardvariante des Charts. Rancher Desktop bringt bei
-aktivierter Traefik-Option bereits einen passenden Ingress Controller mit.
+Ingress ist im Chart standardmäßig deaktiviert. Rancher Desktop bringt bei
+aktivierter Traefik-Option bereits einen passenden Ingress Controller mit. Die
+Ingress-Ressource wird ausdrücklich eingeschaltet:
 
 ```bash
 helm upgrade --install tablediffgenerator Kubernetes/helm/tablediffgenerator \
-  --namespace tablediff
+  --namespace tablediff \
+  --set ingress.enabled=true
 ```
 
 Danach:
@@ -348,11 +376,22 @@ Das Chart nutzt dann:
 ghcr.io/thilob/tablediffgenerator-web:kubernetes-latest
 ```
 
+Für einen stabilen Stand sollte auch auf Rancher Server der feste Release-Tag
+gesetzt werden:
+
+```bash
+helm upgrade --install tablediffgenerator Kubernetes/helm/tablediffgenerator \
+  --namespace tablediff \
+  --create-namespace \
+  -f Kubernetes/helm/tablediffgenerator/values-ghcr.yaml \
+  --set image.tag=1.0.3
+```
+
 Ein Beispiel mit einer eigenen Registry:
 
 ```bash
-docker build -f Docker/Dockerfile -t registry.example.com/tablediffgenerator-web:0.9 .
-docker push registry.example.com/tablediffgenerator-web:0.9
+docker build -f Docker/Dockerfile -t registry.example.com/tablediffgenerator-web:1.0.3 .
+docker push registry.example.com/tablediffgenerator-web:1.0.3
 ```
 
 Installation mit diesem Image:
@@ -362,7 +401,7 @@ helm upgrade --install tablediffgenerator Kubernetes/helm/tablediffgenerator \
   --namespace tablediff \
   --create-namespace \
   --set image.repository=registry.example.com/tablediffgenerator-web \
-  --set image.tag=0.9
+  --set image.tag=1.0.3
 ```
 
 Wenn die Registry privat ist, wird zusätzlich ein `imagePullSecret` benötigt.
@@ -377,7 +416,7 @@ kubectl -n tablediff create secret docker-registry registry-credentials \
 helm upgrade --install tablediffgenerator Kubernetes/helm/tablediffgenerator \
   --namespace tablediff \
   --set image.repository=registry.example.com/tablediffgenerator-web \
-  --set image.tag=0.9 \
+  --set image.tag=1.0.3 \
   --set 'imagePullSecrets[0].name=registry-credentials'
 ```
 
@@ -396,8 +435,18 @@ Häufige Werte:
 - `service.type`: standardmäßig `ClusterIP`; `NodePort` ist als kommentierte Variante dokumentiert
 - `service.nodePort`: fester NodePort, z. B. `30080`, wenn NodePort explizit aktiviert wird
 - `container.maxUploadSize`: maximale Uploadgröße in Bytes
+- `container.maxFileSize`: maximale Größe einer einzelnen Datei in Bytes
+- `container.maxTablesPerFile`: maximale Tabellenanzahl je Datei
 - `ingress.enabled`: Ingress ein- oder ausschalten
 - `resources`: CPU- und Speichergrenzen
+
+Das Chart erlaubt standardmäßig einen Gesamt-Upload von `303554432` Bytes,
+eine Dateigröße von `83088608` Bytes und `15000` Tabellen je Datei. Diese
+Helm-Werte sind bewusst höher als die Standard- und Docker-Compose-Werte. Das
+Gesamtlimit gilt für den vollständigen Request; deshalb können nicht vier
+Dateien mit jeweils maximaler Größe gleichzeitig hochgeladen werden. Bei großen
+Reports sollten die Speichergrenzen unter `resources` anhand der realen Daten
+und der gleichzeitigen Anfragen erhöht und überwacht werden.
 
 Werte können beim Installieren überschrieben werden:
 

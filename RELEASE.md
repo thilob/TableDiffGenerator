@@ -1,6 +1,6 @@
 # Release-Checkliste
 
-Aktuelle Version: `0.9`
+Aktuelle Version: `1.0.3`
 
 ## Versionsnummer erhöhen
 
@@ -8,11 +8,11 @@ Vor einem neuen Release die zentrale Versionsnummer in `tablediff/metadata.py`
 erhöhen:
 
 ```python
-APP_VERSION = "0.9"
+APP_VERSION = "1.0.3"
 ```
 
 Danach dieselbe Version im GitHub-Actions-Workflow als Eingabe verwenden.
-Empfohlenes Tag-Schema: `v0.9`.
+Empfohlenes Tag-Schema: `v1.0.3`.
 
 ## Lokaler Linux-Build
 
@@ -41,7 +41,7 @@ dist\tablediffgenerator.exe --version
 Workflow: `.github/workflows/build-release-assets.yml`
 
 Der Workflow wird manuell gestartet und erwartet eine Version ohne führendes
-`v`, z. B. `0.9`. Er erzeugt:
+`v`, z. B. `1.0.3`. Er erzeugt:
 
 - `tablediffgenerator-linux-v<VERSION>.tar.gz`
 - `tablediffgenerator-linux-v<VERSION>.tar.gz.sha256`
@@ -75,9 +75,10 @@ Dateien ändern:
 - `compare_codeplug_html.py`
 - `tablediff/**`
 
-Zusätzlich kann der Workflow manuell gestartet werden. Standard-Tag:
+Ein Push nach `main` veröffentlicht folgende fortlaufend aktualisierte Tags:
 
 ```text
+latest
 kubernetes-latest
 ```
 
@@ -87,7 +88,12 @@ Der Workflow veröffentlicht außerdem einen Commit-bezogenen Tag:
 kubernetes-<kurzer-commit-sha>
 ```
 
-Bei einem Tag-Build kann zusätzlich ein Versions-Tag wie `0.9` entstehen.
+Beim manuellen Start kann über die Eingabe `image_tag` zusätzlich ein fester
+Versions-Tag wie `1.0.3` veröffentlicht werden. Ein Push nach `main` erzeugt
+`latest`, `kubernetes-latest` und den Commit-bezogenen Tag. Für ein Release wird
+der Container-Workflow zusätzlich manuell mit derselben Versionsnummer wie der
+GitHub-Release gestartet.
+
 Für Kubernetes/Rancher ist die GHCR-Variante vorbereitet in:
 
 ```text

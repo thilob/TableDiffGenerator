@@ -8,7 +8,6 @@ from pathlib import Path
 
 from .assets import REPORT_CSS, REPORT_JS
 from .core import (
-    DEFAULT_PARSE_LIMITS,
     ParseLimits,
     make_anchor,
     ordered_union,
@@ -30,7 +29,7 @@ def review_id(value: object) -> str:
 def build_report_html(
     input_files: list[Path],
     table_marker: str,
-    limits: ParseLimits = DEFAULT_PARSE_LIMITS,
+    limits: ParseLimits | None = None,
 ) -> str:
     parsed_files = [
         parse_codeplug_tables(path, table_marker, limits) for path in input_files
@@ -58,9 +57,7 @@ def build_report_html(
         "<style>",
         REPORT_CSS,
         "</style>",
-        "<script>",
-        REPORT_JS,
-        "</script>",
+        "<script>" + REPORT_JS + "</script>",
         "</head>",
         "<body>",
         "<div id='top'></div>",
@@ -79,6 +76,23 @@ def build_report_html(
         "<div class='ui5-toolbar' aria-label='Tabellenaktionen'>",
         "<button class='ui5-button' type='button' data-action='open-all'>Alle Tabellen aufklappen</button>",
         "<button class='ui5-button' type='button' data-action='close-all'>Alle Tabellen zuklappen</button>",
+        "<div class='global-filters' role='group' aria-label='Statusfilter für alle Tabellen'>",
+        "<span class='global-filter-title'>Tabellenfilter:</span>",
+        "<button type='button' class='summary-label summary-label-same global-filter-button' data-status='same' aria-pressed='false'>Übereinstimmungen</button>",
+        "<button type='button' class='summary-label summary-label-different global-filter-button' data-status='different' aria-pressed='false'>Abweichungen</button>",
+        "<button type='button' class='summary-label summary-label-missing global-filter-button' data-status='missing' aria-pressed='false'>Fehlende</button>",
+        "<button type='button' class='summary-label summary-label-diff global-filter-button' data-status='diff' aria-pressed='false'>Diff</button>",
+        "</div>",
+        "<button class='ui5-button' type='button' data-action='export-pdf'>Als PDF exportieren</button>",
+        "<button class='ui5-button' type='button' data-action='export-csv'>Als CSV exportieren</button>",
+        "<div class='export-filters' role='group' aria-label='Statusfilter für den Export'>",
+        "<span class='export-filter-title'>Exportfilter:</span>",
+        "<label class='ui5-checkbox'><input class='export-status-filter' type='checkbox' value='same' checked>Übereinstimmungen</label>",
+        "<label class='ui5-checkbox'><input class='export-status-filter' type='checkbox' value='different' checked>Abweichungen</label>",
+        "<label class='ui5-checkbox'><input class='export-status-filter' type='checkbox' value='missing' checked>Fehlende</label>",
+        "<label class='ui5-checkbox'><input class='export-status-filter' type='checkbox' value='diff'>Diff</label>",
+        "</div>",
+        "<label class='ui5-checkbox'><input id='export-visible-only' type='checkbox'>Tabellenfilter zusätzlich übernehmen</label>",
         "</div>",
         "</div>",
         f"<div id='review-toolbar' class='ui5-toolbar' data-comparison-id='{comparison_id}'>",
@@ -111,13 +125,17 @@ def build_report_html(
     ]
 
     for path in input_files:
-        report_parts.append(f"<span class='ui5-token'>{html.escape(str(path))}</span>")
+        report_parts.append(
+            f"<span class='ui5-token input-file-token' "
+            f"data-file-name='{html.escape(path.name, quote=True)}'>"
+            f"{html.escape(str(path))}</span>"
+        )
     report_parts.append("</div>")
     report_parts.append("</div>")
     report_parts.append("</div>")
     report_parts.append("</section>")
-    report_parts.append("<section class='ui5-section ui5-panel'>")
-    report_parts.append("<details class='toc-details' open>")
+    report_parts.append("<section class='ui5-section ui5-panel toc-panel'>")
+    report_parts.append("<details class='toc-details'>")
     report_parts.append("<summary>Inhaltsverzeichnis</summary>")
     report_parts.append("<div class='toc-search'>")
     report_parts.append(
@@ -193,7 +211,7 @@ def build_report(
     input_files: list[Path],
     output_file: Path,
     table_marker: str,
-    limits: ParseLimits = DEFAULT_PARSE_LIMITS,
+    limits: ParseLimits | None = None,
 ) -> None:
     output_file.write_text(
         build_report_html(input_files, table_marker, limits), encoding="utf-8"
@@ -202,17 +220,21 @@ def build_report(
 
 def render_summary_metrics(anchor: str, counts: Counter[str]) -> str:
     escaped_anchor = html.escape(anchor, quote=True)
+    diff_count = counts["different"] + counts["missing"]
     return (
         "<span class='summary-metrics'>"
-        f"<button type='button' class='summary-label summary-label-same' data-status='same' "
+        f"<button type='button' class='summary-label summary-label-same' data-status='same' aria-pressed='false' "
         f"data-table-id='{escaped_anchor}'>"
         f"{counts['same']} Übereinstimmungen</button>"
-        f"<button type='button' class='summary-label summary-label-different' data-status='different' "
+        f"<button type='button' class='summary-label summary-label-different' data-status='different' aria-pressed='false' "
         f"data-table-id='{escaped_anchor}'>"
         f"{counts['different']} Abweichungen</button>"
-        f"<button type='button' class='summary-label summary-label-missing' data-status='missing' "
+        f"<button type='button' class='summary-label summary-label-missing' data-status='missing' aria-pressed='false' "
         f"data-table-id='{escaped_anchor}'>"
         f"{counts['missing']} Fehlende</button>"
+        f"<button type='button' class='summary-label summary-label-diff' data-status='diff' aria-pressed='false' "
+        f"data-table-id='{escaped_anchor}'>"
+        f"{diff_count} Diff</button>"
         "</span>"
     )
 
@@ -242,6 +264,6 @@ def render_row(
             f"aria-label='Geprüft: {label}'> Geprüft</label></td>"
         )
     else:
-        cells.append("<td></td>")
+        cells.append("<td class='review-cell'></td>")
     cells.append("</tr>")
     return "".join(cells)

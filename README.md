@@ -6,7 +6,7 @@ Das Tool ist für exportierte Tabellenberichte gedacht, bei denen relevante Tabe
 
 Als Vergleichgrundlage für iTM-Codeplugs ist ein Export als Benutzerbericht aus CPS Plus heraus notwendig (Codeplug in CPS Plus öffnen -> Datei -> Export -> Benutzerbericht Strg+J).
 
-Aktuelle Programmversion: `0.9`
+Aktuelle Programmversion: `1.0.3`
 
 ## Funktionen
 
@@ -17,20 +17,22 @@ Aktuelle Programmversion: `0.9`
   - hellgrün für gleiche Werte
   - orange für abweichende Werte
   - rot für fehlende Tabellen oder Keys
+- Tabellenfilter für gleiche, abweichende, fehlende und alle unterschiedlichen (`Diff`) Werte
+- PDF-Export über das Drucklayout des Browsers
+- CSV-Export für Excel und andere Tabellenprogramme
 - einklappbare Tabellen im Report
 - Inhaltsverzeichnis mit Suchfunktion
 - Schaltflächen zum Auf- und Zuklappen aller Tabellen
 - Navigation zurück zum Dateianfang pro Tabelle
 - Prüfvermerke pro Vergleichszeile mit bis zu 256 Zeichen und einem Häkchen „Geprüft“
-- einfache GUI für Linux und Windows
-- begrenzte Eingabegrößen zum Schutz vor übergroßen HTML-Reports
+- einfache GUI für Linux, Windows und macOS
+- Web-Limits für Uploads und Parser-Komplexität
 - Security-Header und optionale Basic-Auth in der Webversion
-- keine externen Python-Abhängigkeiten
+- keine externen Python-Abhängigkeiten für CLI und GUI
 
 Im HTML-Report zeigt die Auswahl **Prüfstatus** geprüfte und ungeprüfte Zeilen
 gemeinsam oder jeweils einzeln an. Sie lässt sich mit den Filtern für
-Übereinstimmungen, Abweichungen und fehlende Werte
-kombinieren. **Prüfvermerke exportieren** speichert den Bearbeitungsstand als
+Übereinstimmungen, Abweichungen, fehlende Werte und Diff kombinieren. **Prüfvermerke exportieren** speichert den Bearbeitungsstand als
 JSON-Datei mit demselben Namen wie der geöffnete HTML-Bericht, etwa
 `vergleich.html` und `vergleich.json`. Hat der Bericht im Browser keinen
 HTML-Dateinamen, heißt der Export `pruefvermerke.json`.
@@ -88,6 +90,33 @@ Kurzform:
 python3 compare_codeplug_html.py file1.html file2.html -m "Codeplug\\" -o vergleich.html
 ```
 
+### Ergebnis exportieren
+
+Der erzeugte HTML-Report enthält Schaltflächen für den PDF- und CSV-Export.
+Der PDF-Export öffnet das Druckfenster des Browsers, in dem der Report als PDF
+gespeichert werden kann. Der CSV-Export erzeugt eine UTF-8-Datei mit
+Semikolon-Trennung, die sich unter anderem mit Excel öffnen lässt.
+
+Die vier Tabellenfilter `Übereinstimmungen`, `Abweichungen`, `Fehlende` und
+`Diff` können pro Tabelle einzeln oder gleichzeitig aktiviert werden. Bei
+mehreren aktiven Filtern wird eine Zeile angezeigt, sobald sie zu mindestens
+einem Filter passt. Ohne aktive Filter werden alle Zeilen angezeigt.
+
+Dieselben Tabellenfilter stehen zusätzlich zentral im Kopf des Reports zur
+Verfügung. Eine dort gewählte Kombination wird auf alle Einzeltabellen
+übertragen; die lokalen Schaltflächen zeigen die globale Auswahl ebenfalls an.
+Das Inhaltsverzeichnis ist beim Öffnen des Reports zunächst zugeklappt.
+
+Für PDF und CSV stehen dieselben vier Filter zusätzlich zentral im Kopf des
+Reports zur Verfügung. Sie können einzeln oder als ODER-Kombination ausgewählt
+werden und gelten für alle Tabellen. Standardmäßig sind Übereinstimmungen,
+Abweichungen und Fehlende ausgewählt, sodass der vollständige Report exportiert
+wird. `Diff` umfasst Abweichungen und fehlende Werte.
+
+Die Option `Tabellenfilter zusätzlich übernehmen` schränkt die zentrale
+Exportauswahl auf die aktuell sichtbaren Tabellenzeilen ein. Ohne diese Option
+ist der Export unabhängig von den pro Tabelle gesetzten Filtern.
+
 Versionsausgabe:
 
 ```bash
@@ -114,14 +143,21 @@ Umgebungsvariablen gesetzt werden:
 WEB_USERNAME=tablediff WEB_PASSWORD='ein-langes-passwort' .venv/bin/python Docker/web_app.py
 ```
 
-Die wichtigsten Größenlimits sind ebenfalls konfigurierbar:
+Die Webversion setzt Upload- und Parser-Limits, damit öffentliche Instanzen
+gegen übergroße Eingaben geschützt sind. CLI, GUI und daraus gebaute
+Einzelprogramme verwenden diese Web-Limits nicht. Die wichtigsten Web-Limits
+sind in `tablediff/web_limits.py` gebündelt und per Umgebungsvariablen
+konfigurierbar:
 
 ```text
-MAX_UPLOAD_SIZE      gesamter Request, Standard 33554432 Bytes
-MAX_FILE_SIZE        einzelne Datei, Standard 8388608 Bytes
-MAX_TABLES_PER_FILE  Tabellen pro Datei, Standard 300
-MAX_ROWS_PER_TABLE   Zeilen pro Tabelle, Standard 5000
-MAX_CELLS_PER_TABLE  Zellen pro Tabelle, Standard 20000
+MAX_UPLOAD_SIZE      gesamter Request, Standard und Docker Compose 33554432 Bytes,
+                     Helm 303554432 Bytes
+MAX_FILE_SIZE        einzelne Datei, Standard und Docker Compose 8388608 Bytes,
+                     Helm 83088608 Bytes
+MAX_TABLES_PER_FILE  Tabellen pro Datei, Standard und Docker Compose 1500,
+                     Helm 15000
+MAX_ROWS_PER_TABLE   Zeilen pro Tabelle, Standard 50000
+MAX_CELLS_PER_TABLE  Zellen pro Tabelle, Standard 100000
 MAX_CELL_CHARS       Zeichen pro Tabellenzelle, Standard 4096
 ```
 
@@ -150,9 +186,47 @@ Image aus GHCR ziehen sollen, ist eine separate Compose-Datei vorbereitet:
 docker compose -f Docker/docker-compose.ghcr.yaml up
 ```
 
-Diese Variante nutzt `ghcr.io/thilob/tablediffgenerator-web:kubernetes-latest`,
-damit lokale Update-Werkzeuge eine neu veröffentlichte Image-Digest erkennen
-koennen.
+Diese Variante nutzt `ghcr.io/thilob/tablediffgenerator-web:latest`. Der Tag
+wird bei erfolgreichen Builds von `main` aktualisiert, damit Docker- und
+Dockhand-Installationen neue Image-Digests erkennen können.
+
+Die GHCR-Compose-Datei setzt `pull_policy: always`. Ein erneutes Deployment in
+Dockhand zieht dadurch den aktuellen Digest und erzeugt den Container mit dem
+neuen Image. Der Container meldet seinen Zustand über den HTTP-Healthcheck
+`/healthz`.
+
+Ein reiner Container-Neustart lädt einen geänderten Image-Tag nicht zwingend
+erneut herunter. Das veröffentlichte Image wird mit folgenden Befehlen
+aktualisiert und der Container anschließend neu erzeugt:
+
+```bash
+docker compose -f Docker/docker-compose.ghcr.yaml pull
+docker compose -f Docker/docker-compose.ghcr.yaml up -d --force-recreate
+```
+
+Für reproduzierbare Installationen kann der `image`-Eintrag der Compose-Datei
+auf den festen Release-Tag
+`ghcr.io/thilob/tablediffgenerator-web:1.0.3` gesetzt werden.
+
+Gunicorn verwendet den Thread-Worker `gthread`, damit unvollständige oder
+langsame Verbindungen nicht den einzigen synchronen Worker blockieren. Die
+Vorgaben können bei Bedarf über `GUNICORN_WORKERS`, `GUNICORN_THREADS`,
+`GUNICORN_TIMEOUT`, `GUNICORN_GRACEFUL_TIMEOUT` und `GUNICORN_KEEP_ALIVE`
+überschrieben werden.
+
+In Dockhand sollte für den Dienst kein eigener `command` oder `entrypoint`
+hinterlegt sein, da dieser den gehärteten Startbefehl aus dem Docker-Image
+überschreiben würde. Nach einem Redeploy können Image-Version, Healthcheck und
+Worker-Typ so geprüft werden:
+
+```bash
+curl http://127.0.0.1:8080/healthz
+docker compose -f Docker/docker-compose.ghcr.yaml ps
+docker compose -f Docker/docker-compose.ghcr.yaml logs tablediff-web
+```
+
+Die Statusantwort muss die aktuelle Programmversion enthalten. Im Startlog muss
+`Using worker: gthread` statt `Using worker: sync` erscheinen.
 
 Für private GHCR-Images muss der Docker-Host vorher angemeldet sein:
 
@@ -197,7 +271,7 @@ werden und erzeugt Linux-, Windows- und macOS-Archive inklusive SHA256-Dateien.
 Neue Releases sollen die Versionsnummer in `tablediff/metadata.py` erhöhen:
 
 ```python
-APP_VERSION = "0.9"
+APP_VERSION = "1.0.3"
 ```
 
 Weitere Details stehen in `RELEASE.md`.
