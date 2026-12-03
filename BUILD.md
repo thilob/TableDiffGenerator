@@ -91,6 +91,16 @@ Versionsprüfung:
 
 ## Windows
 
+Die x64-EXE für Windows 10 und 11 nutzt die Microsoft-C/C++-Runtime des
+Zielsystems. Bei fehlender Visual-C++-Runtime installiere das aktuelle
+[Microsoft Visual C++ Redistributable für x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/).
+Die Build-Prüfung liest den Inhalt der fertigen EXE und schlägt fehl, falls
+die Microsoft-Runtime in das Paket aufgenommen wurde.
+
+Prüfe den Release-Kandidaten vor der Freigabe auf einem sauberen Windows
+10- oder 11-x64-System. Starte die GUI, erzeuge mit zwei Beispieldateien
+einen Bericht und exportiere und importiere einen Prüfvermerk.
+
 ### 1. Python installieren
 
 Installiere Python von:

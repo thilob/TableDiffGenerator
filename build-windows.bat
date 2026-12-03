@@ -29,6 +29,9 @@ if not exist dist\tablediffgenerator.exe (
     exit /b 1
 )
 
+.venv\Scripts\python.exe release_tools\windows_runtime.py dist\tablediffgenerator.exe
+if errorlevel 1 exit /b 1
+
 echo.
 echo Fertig.
 echo Startdatei: dist\tablediffgenerator.exe

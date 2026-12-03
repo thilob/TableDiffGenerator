@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 from io import BytesIO
 from pathlib import Path
 from unittest import TestCase

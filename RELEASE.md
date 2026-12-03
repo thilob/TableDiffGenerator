@@ -50,8 +50,14 @@ Der Workflow wird manuell gestartet und erwartet eine Version ohne führendes
 - `tablediffgenerator-macos-v<VERSION>.tar.gz`
 - `tablediffgenerator-macos-v<VERSION>.tar.gz.sha256`
 
-Die HTML-Eingabedateien und erzeugten Reports werden nicht in Releases
+Eigene HTML-Eingabedateien und erzeugte Reports werden nicht in Releases
 mitverpackt.
+
+Die Desktop-Archive enthalten zusätzlich `source.tar.gz` mit dem für
+den Build ausgecheckten Projektquellcode und den Build-Skripten sowie
+`third-party/` mit Lizenzhinweisen und einem Verzeichnis der mitgelieferten
+nativen Dateien. Die Beispieldateien im Quellcode dienen den Build-Tests.
+Bewahre Quell- und Binärstand gemeinsam auf und liefere beide zusammen aus.
 
 ## Container Package / GHCR
 

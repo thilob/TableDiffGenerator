@@ -313,4 +313,13 @@ Eine kompakte Sicherheitsbewertung für die Kundenauslieferung steht in
 
 ## Lizenz
 
-Dieses Projekt steht unter der CC0-1.0-Lizenz. Details stehen in `LICENSE`.
+Der Projektcode steht unter der **GNU General Public License, Version 3 oder
+jeder späteren Version** (`GPL-3.0-or-later`). Details stehen in `LICENSE`.
+Die Lizenz erlaubt private und kommerzielle Nutzung. Wer eine geänderte
+Version weitergibt, stellt den zugehörigen Quellcode unter denselben Freiheiten
+bereit. Frühere Veröffentlichungen unter CC0 bleiben unter ihren damaligen
+Bedingungen nutzbar.
+
+Die Desktop-Archive enthalten den passenden Quellstand mit Build-Skripten
+als `source.tar.gz` und Hinweise zu den mitgelieferten Komponenten unter
+`third-party/`. Drittkomponenten behalten ihre jeweiligen Lizenzen.

@@ -53,6 +53,8 @@ jobs:
           mkdir -p "${PKG_DIR}"
           cp dist/tablediffgenerator "${PKG_DIR}/"
           cp README.md LICENSE RELEASE.md "${PKG_DIR}/"
+          .venv/bin/python release_tools/package_notices.py dist/tablediffgenerator "${PKG_DIR}/third-party"
+          git archive --prefix=tablediffgenerator-source/ -o "${PKG_DIR}/source.tar.gz" HEAD
           tar -C /tmp -czf "tablediffgenerator-linux-v${VERSION}.tar.gz" "tablediffgenerator-linux-v${VERSION}"
           sha256sum "tablediffgenerator-linux-v${VERSION}.tar.gz" > "tablediffgenerator-linux-v${VERSION}.tar.gz.sha256"
 
@@ -101,6 +103,10 @@ jobs:
           New-Item -ItemType Directory -Force -Path $pkgDir | Out-Null
           Copy-Item dist\tablediffgenerator.exe -Destination $pkgDir
           Copy-Item README.md,LICENSE,RELEASE.md -Destination $pkgDir
+          .\.venv\Scripts\python.exe release_tools/package_notices.py dist/tablediffgenerator.exe (Join-Path $pkgDir 'third-party')
+          if ($LASTEXITCODE -ne 0) { throw "Could not collect third-party notices" }
+          git archive --prefix=tablediffgenerator-source/ -o (Join-Path $pkgDir 'source.tar.gz') HEAD
+          if ($LASTEXITCODE -ne 0) { throw "Could not archive corresponding source" }
           $zipPath = Join-Path $PWD "tablediffgenerator-windows-v$env:VERSION.zip"
           if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
           Compress-Archive -Path "$pkgDir\*" -DestinationPath $zipPath
@@ -146,6 +152,8 @@ jobs:
           mkdir -p "${PKG_DIR}"
           cp dist/tablediffgenerator "${PKG_DIR}/"
           cp README.md LICENSE RELEASE.md "${PKG_DIR}/"
+          .venv/bin/python release_tools/package_notices.py dist/tablediffgenerator "${PKG_DIR}/third-party"
+          git archive --prefix=tablediffgenerator-source/ -o "${PKG_DIR}/source.tar.gz" HEAD
           tar -C /tmp -czf "tablediffgenerator-macos-v${VERSION}.tar.gz" "tablediffgenerator-macos-v${VERSION}"
           shasum -a 256 "tablediffgenerator-macos-v${VERSION}.tar.gz" > "tablediffgenerator-macos-v${VERSION}.tar.gz.sha256"
 

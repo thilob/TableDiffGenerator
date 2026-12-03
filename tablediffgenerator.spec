@@ -1,4 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+import json
+import sys
 from pathlib import Path
+from runpy import run_path
+
+from PyInstaller.config import CONF
 
 project_root = Path(globals().get("SPECPATH", Path.cwd())).resolve()
 
@@ -15,6 +22,11 @@ a = Analysis(
     noarchive=False,
     optimize=0,
 )
+if sys.platform == "win32":
+    runtime = run_path(str(project_root / "release_tools" / "windows_runtime.py"))
+    is_windows_runtime = runtime["is_windows_runtime"]
+    a.binaries = [entry for entry in a.binaries if not is_windows_runtime(entry[0])]
+
 pyz = PYZ(a.pure)
 
 exe = EXE(
@@ -31,3 +43,9 @@ exe = EXE(
     upx=True,
     console=True,
 )
+
+if sys.platform == "linux":
+    manifest = [(name, source) for name, source, kind in a.binaries if kind != "SYMLINK"]
+    (Path(CONF["distpath"]) / "native-library-inputs.json").write_text(
+        json.dumps(manifest), encoding="utf-8"
+    )
