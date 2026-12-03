@@ -55,6 +55,36 @@ und bestehende Build-Skripte erhalten.
 
 ## Nutzung
 
+Die Desktop-Anwendung und die CLI lesen bis zu 32 MiB pro HTML-Eingabedatei.
+Der Bericht zeigt die Dateinamen der Eingaben ohne lokale Verzeichnispfade.
+
+Für größere Vergleiche lassen sich die Grenzen beim Start über zwei
+Umgebungsvariablen setzen:
+
+- `TABLEDIFF_MAX_INPUT_MIB` gibt die Größe **pro HTML-Eingabedatei** in MiB an
+  (Standard 32).
+- `TABLEDIFF_MAX_REPORT_CHARS` gibt die Größe des **erzeugten HTML-Reports**
+  in Zeichen an (Standard 20.971.520).
+
+Beide Werte müssen positive ganze Zahlen sein. Die Begrenzungen für die
+Tabellenstruktur und den JSON-Import gelten weiterhin. Die Größenangaben sind
+keine RAM-Obergrenze. Eingabedateien, eingelesene Tabellen und der HTML-Report
+benötigen beim Vergleich gleichzeitig Arbeitsspeicher.
+
+Unter Linux gelten die Werte in diesem Beispiel für den gestarteten Prozess:
+
+```bash
+TABLEDIFF_MAX_INPUT_MIB=128 TABLEDIFF_MAX_REPORT_CHARS=60000000 ./dist/tablediffgenerator
+```
+
+In PowerShell gelten die Werte für Programme, die aus dieser Sitzung starten:
+
+```powershell
+$env:TABLEDIFF_MAX_INPUT_MIB = '128'
+$env:TABLEDIFF_MAX_REPORT_CHARS = '60000000'
+.\dist\tablediffgenerator.exe
+```
+
 Ohne Kommandozeilenargumente startet die GUI:
 
 ```bash
@@ -247,9 +277,6 @@ Die Release-Builds werden mit PyInstaller als einzelne `--onefile`-Programme geb
 ### Linux
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install --upgrade pip
-.venv/bin/pip install -r requirements.txt pyinstaller
 ./build-pyinstaller.sh
 ./dist/tablediffgenerator --version
 ```
@@ -257,9 +284,6 @@ python3 -m venv .venv
 ### Windows
 
 ```bat
-python -m venv .venv
-.venv\Scripts\pip install --upgrade pip
-.venv\Scripts\pip install -r requirements.txt pyinstaller
 build-windows.bat
 dist\tablediffgenerator.exe --version
 ```

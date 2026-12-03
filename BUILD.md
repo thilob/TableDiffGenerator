@@ -12,6 +12,16 @@ Der Build erzeugt ein PyInstaller-`onefile`-Programm. Das bedeutet:
 - Diese Datei kann ohne `_internal`-Ordner in ein anderes Verzeichnis kopiert werden.
 - Python muss auf dem Zielrechner danach nicht mehr separat installiert sein.
 
+Die Build-Skripte verwenden die in `requirements-build.txt` festgelegte
+PyInstaller-Version. GitHub Actions prüft für Linux und Windows die Version
+des erzeugten Programms und lässt es einen HTML-Vergleich erstellen. Der
+Linux-Runner verwendet Ubuntu 24.04. Prüfe das Paket zusätzlich auf der
+ältesten Linux-Distribution, die du unterstützen willst.
+
+Vor der Kundenauslieferung sind ein GUI-Test auf den Zielsystemen und
+überprüfbare Signaturen für die Release-Dateien vorgesehen. Der Workflow
+erzeugt derzeit SHA-256-Prüfsummen.
+
 ## Allgemeine Voraussetzungen
 
 Du brauchst:

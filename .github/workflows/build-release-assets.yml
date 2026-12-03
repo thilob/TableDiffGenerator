@@ -7,11 +7,22 @@ on:
         description: "Release version without leading v, e.g. 1.0.3"
         required: true
         default: "1.0.3"
+      platform:
+        description: "Platforms to build"
+        type: choice
+        options:
+          - all
+          - windows
+        default: all
+
+permissions:
+  contents: read
 
 jobs:
   build-linux:
     name: Build Linux Asset
-    runs-on: ubuntu-latest
+    if: inputs.platform != 'windows'
+    runs-on: ubuntu-24.04
     env:
       VERSION: ${{ inputs.version }}
     steps:
@@ -25,19 +36,15 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: Create virtual environment
-        run: python -m venv .venv
-
-      - name: Install dependencies
-        run: |
-          .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install -r requirements.txt pyinstaller
-
       - name: Build Linux bundle
         run: ./build-pyinstaller.sh
 
       - name: Verify Linux bundle
-        run: ./dist/tablediffgenerator --version
+        run: |
+          test "$(./dist/tablediffgenerator --version)" = "TableDiffGenerator ${VERSION}"
+          ./dist/tablediffgenerator testdata/tablediff_ui5_a.html testdata/tablediff_ui5_b.html -o "${RUNNER_TEMP}/comparison.html"
+          grep -Fq "id='review-filter'" "${RUNNER_TEMP}/comparison.html"
+          .venv/bin/python -m unittest discover -s tests -p test_report.py
 
       - name: Package Linux release
         run: |
@@ -74,20 +81,18 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: Create virtual environment
-        run: python -m venv .venv
-
-      - name: Install dependencies
-        shell: pwsh
-        run: |
-          .\.venv\Scripts\pip install --upgrade pip
-          .\.venv\Scripts\pip install -r requirements.txt pyinstaller
-
       - name: Build Windows bundle
         run: .\build-windows.bat
 
       - name: Verify Windows bundle
-        run: .\dist\tablediffgenerator.exe --version
+        shell: pwsh
+        run: |
+          $version = .\dist\tablediffgenerator.exe --version
+          if ($LASTEXITCODE -ne 0 -or $version -ne "TableDiffGenerator $env:VERSION") { throw "Unexpected bundle version" }
+          $report = Join-Path $env:RUNNER_TEMP "comparison.html"
+          .\dist\tablediffgenerator.exe testdata/tablediff_ui5_a.html testdata/tablediff_ui5_b.html -o $report
+          if ($LASTEXITCODE -ne 0 -or !(Select-String -Path $report -SimpleMatch "id='review-filter'" -Quiet)) { throw "Report smoke test failed" }
+          .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_report.py
 
       - name: Package Windows release
         shell: pwsh
@@ -113,6 +118,7 @@ jobs:
 
   build-macos:
     name: Build macOS Asset
+    if: inputs.platform != 'windows'
     runs-on: macos-latest
     env:
       VERSION: ${{ inputs.version }}
@@ -126,14 +132,6 @@ jobs:
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.14"
-
-      - name: Create virtual environment
-        run: python -m venv .venv
-
-      - name: Install dependencies
-        run: |
-          .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install -r requirements.txt pyinstaller
 
       - name: Build macOS bundle
         run: ./build-pyinstaller.sh

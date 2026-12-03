@@ -17,9 +17,8 @@ if [[ ! -d ".venv" ]]; then
     python3 -m venv .venv
 fi
 
-echo "Installiere/aktualisiere Build-Werkzeuge ..."
-".venv/bin/python" -m pip install --upgrade pip
-".venv/bin/python" -m pip install -r requirements.txt pyinstaller
+echo "Installiere Build-Werkzeuge ..."
+".venv/bin/python" -m pip install -r requirements.txt -r requirements-build.txt
 
 echo "Erzeuge Linux-Bundle ..."
 ".venv/bin/pyinstaller" --noconfirm --clean tablediffgenerator.spec

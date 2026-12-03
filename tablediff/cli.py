@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         build_report(args.files, args.output, args.table_marker)
-    except ValueError as error:
+    except (OSError, ValueError) as error:
         parser.error(str(error))
 
     print(f"Report geschrieben: {args.output}")

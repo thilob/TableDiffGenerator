@@ -2,9 +2,13 @@ from __future__ import annotations
 
 import html
 import json
+import os
+import sys
 from collections import Counter, OrderedDict
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from .assets import REPORT_CSS, REPORT_JS
 from .core import (
@@ -18,7 +22,50 @@ from .core import (
 )
 from .metadata import APP_NAME
 
-MAX_REPORT_CHARS = 20 * 1024 * 1024
+MIB = 1024 * 1024
+MAX_REPORT_CHARS = 20 * MIB
+DESKTOP_PARSE_LIMITS = ParseLimits(
+    max_file_bytes=32 * MIB,
+    max_tables=1500,
+    max_rows_per_table=50000,
+    max_cells_per_table=100000,
+    max_cell_chars=4096,
+)
+
+
+def desktop_limit(name: str, default: int, maximum: int = sys.maxsize) -> int:
+    raw_value = os.environ.get(name)
+    if raw_value is None:
+        return default
+    try:
+        value = int(raw_value)
+    except ValueError as error:
+        raise ValueError(f"{name} muss eine positive ganze Zahl sein.") from error
+    if not 1 <= value <= maximum:
+        raise ValueError(f"{name} muss zwischen 1 und {maximum} liegen.")
+    return value
+
+
+class ReportParts:
+    def __init__(self, parts: list[str], max_chars: int) -> None:
+        self.parts: list[str] = []
+        self.size = 0
+        self.max_chars = max_chars
+        self.extend(parts)
+
+    def append(self, part: str) -> None:
+        size = self.size + len(part) + bool(self.parts)
+        if size > self.max_chars:
+            raise ValueError("Der erzeugte Report ist zu gross.")
+        self.parts.append(part)
+        self.size = size
+
+    def extend(self, parts: list[str]) -> None:
+        for part in parts:
+            self.append(part)
+
+    def render(self) -> str:
+        return "\n".join(self.parts)
 
 
 def review_id(value: object) -> str:
@@ -30,6 +77,8 @@ def build_report_html(
     input_files: list[Path],
     table_marker: str,
     limits: ParseLimits | None = None,
+    *,
+    max_report_chars: int = MAX_REPORT_CHARS,
 ) -> str:
     parsed_files = [
         parse_codeplug_tables(path, table_marker, limits) for path in input_files
@@ -47,7 +96,7 @@ def build_report_html(
         for parsed_file in parsed_files
         for title in parsed_file
     )
-    report_parts = [
+    report_parts = ReportParts([
         "<!doctype html>",
         "<html lang='de'>",
         "<head>",
@@ -122,13 +171,13 @@ def build_report_html(
         "<div>",
         "<div class='ui5-label'>Eingabedateien</div>",
         "<div class='ui5-token-list'>",
-    ]
+    ], max_report_chars)
 
     for path in input_files:
         report_parts.append(
             f"<span class='ui5-token input-file-token' "
             f"data-file-name='{html.escape(path.name, quote=True)}'>"
-            f"{html.escape(str(path))}</span>"
+            f"{html.escape(path.name)}</span>"
         )
     report_parts.append("</div>")
     report_parts.append("</div>")
@@ -201,10 +250,7 @@ def build_report_html(
         report_parts.append("</details>")
 
     report_parts.extend(["</main>", "</body>", "</html>"])
-    report = "\n".join(report_parts)
-    if len(report) > MAX_REPORT_CHARS:
-        raise ValueError("Der erzeugte Report ist zu gross.")
-    return report
+    return report_parts.render()
 
 
 def build_report(
@@ -213,9 +259,34 @@ def build_report(
     table_marker: str,
     limits: ParseLimits | None = None,
 ) -> None:
-    output_file.write_text(
-        build_report_html(input_files, table_marker, limits), encoding="utf-8"
+    for path in input_files:
+        if output_file.resolve() == path.resolve() or (
+            output_file.exists() and output_file.samefile(path)
+        ):
+            raise ValueError("Die Ausgabedatei darf keine Eingabedatei überschreiben.")
+
+    if limits is None:
+        input_mib = desktop_limit(
+            "TABLEDIFF_MAX_INPUT_MIB",
+            DESKTOP_PARSE_LIMITS.max_file_bytes // MIB,
+            (sys.maxsize - 1) // MIB,
+        )
+        limits = replace(DESKTOP_PARSE_LIMITS, max_file_bytes=input_mib * MIB)
+    report_chars = desktop_limit("TABLEDIFF_MAX_REPORT_CHARS", MAX_REPORT_CHARS)
+    report = build_report_html(
+        input_files, table_marker, limits, max_report_chars=report_chars
     )
+    temporary_path = None
+    try:
+        with NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=output_file.parent, delete=False
+        ) as temporary_file:
+            temporary_path = Path(temporary_file.name)
+            temporary_file.write(report)
+        temporary_path.replace(output_file)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
 
 
 def render_summary_metrics(anchor: str, counts: Counter[str]) -> str:

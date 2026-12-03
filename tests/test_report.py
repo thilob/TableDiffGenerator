@@ -2,13 +2,53 @@ import base64
 import hashlib
 from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 from tablediff.assets import REPORT_JS
-from tablediff.report import build_report_html, render_summary_metrics
+from tablediff.core import ParseLimitError, ParseLimits
+from tablediff.report import build_report, build_report_html, render_summary_metrics
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+class DesktopReportTests(TestCase):
+    source = PROJECT_ROOT / "testdata" / "tablediff_ui5_a.html"
+
+    def test_build_rejects_input_as_output(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / self.source.name
+            contents = self.source.read_bytes()
+            path.write_bytes(contents)
+            with self.assertRaisesRegex(ValueError, "Eingabedatei überschreiben"):
+                build_report([path], path, "Codeplug\\")
+            self.assertEqual(contents, path.read_bytes())
+
+    def test_failed_replace_preserves_existing_report(self) -> None:
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "report.html"
+            output.write_text("Alter Report", encoding="utf-8")
+            with patch.object(Path, "replace", side_effect=PermissionError):
+                with self.assertRaises(PermissionError):
+                    build_report([self.source], output, "Codeplug\\")
+            self.assertEqual("Alter Report", output.read_text(encoding="utf-8"))
+            self.assertEqual([output], list(Path(directory).iterdir()))
+
+    def test_input_size_limit_preserves_existing_report(self) -> None:
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "report.html"
+            output.write_text("Alter Report", encoding="utf-8")
+            limits = ParseLimits(16, 10, 10, 10, 10)
+            with self.assertRaises(ParseLimitError):
+                build_report([self.source], output, "Codeplug\\", limits)
+            self.assertEqual("Alter Report", output.read_text(encoding="utf-8"))
+
+    def test_report_lists_basename_without_local_path(self) -> None:
+        report = build_report_html([self.source], "Codeplug\\")
+        self.assertIn(f">{self.source.name}</span>", report)
+        self.assertNotIn(str(self.source), report)
 
 
 class RenderSummaryMetricsTests(TestCase):

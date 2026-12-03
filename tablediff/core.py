@@ -123,9 +123,13 @@ def normalize_text(value: str) -> str:
 
 
 def read_text(path: Path, limits: ParseLimits | None = None) -> str:
-    data = path.read_bytes()
-    if limits is not None and len(data) > limits.max_file_bytes:
-        raise ParseLimitError("Die Eingabedatei ist zu gross.")
+    if limits is None:
+        data = path.read_bytes()
+    else:
+        with path.open("rb") as source:
+            data = source.read(limits.max_file_bytes + 1)
+        if len(data) > limits.max_file_bytes:
+            raise ParseLimitError("Die Eingabedatei ist zu gross.")
     for encoding in ("utf-8-sig", "utf-16", "cp1252", "latin-1"):
         try:
             return data.decode(encoding)

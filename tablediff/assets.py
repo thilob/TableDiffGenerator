@@ -470,6 +470,12 @@ function setupReviewNotes(){
         const file=fileInput.files[0];
         fileInput.value='';
         if(!file){return;}
+        // A JSON escape can use six bytes per comment character.
+        const maxFileSize=1024+rows.size*(256*6+256);
+        if(file.size>maxFileSize){
+            status.textContent='Die Datei mit den Prüfvermerken ist zu groß.';
+            return;
+        }
 
         const notes=new Map();
         try{

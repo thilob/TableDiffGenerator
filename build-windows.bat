@@ -1,7 +1,7 @@
 @echo off
 setlocal
 
-cd /d %~dp0
+cd /d "%~dp0"
 
 where python >nul 2>nul
 if errorlevel 1 (
@@ -16,10 +16,8 @@ if not exist .venv (
     if errorlevel 1 exit /b 1
 )
 
-echo Installiere/aktualisiere Build-Werkzeuge ...
-.venv\Scripts\python.exe -m pip install --upgrade pip
-if errorlevel 1 exit /b 1
-.venv\Scripts\python.exe -m pip install -r requirements.txt pyinstaller
+echo Installiere Build-Werkzeuge ...
+.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-build.txt
 if errorlevel 1 exit /b 1
 
 echo Erzeuge Windows-Bundle ...
