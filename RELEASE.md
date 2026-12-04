@@ -1,6 +1,12 @@
 # Release-Checkliste
 
-Aktuelle Version: `1.0.3`
+Aktuelle Version: `1.0.4`
+
+Version `1.0.4` verarbeitet standardmäßig bis zu vier HTML-Dateien mit jeweils
+24 MiB in der Webanwendung, auf der Kommandozeile und in der Tk-Anwendung. Das
+Weblimit von 121 MiB umfasst auch die optionale Parameter-CSV und die
+Multipart-Daten. Für Kubernetes liefert Chart `1.0.4` die passenden Upload- und
+Speichergrenzen.
 
 ## Versionsnummer erhöhen
 
@@ -8,11 +14,11 @@ Vor einem neuen Release die zentrale Versionsnummer in `tablediff/metadata.py`
 erhöhen:
 
 ```python
-APP_VERSION = "1.0.3"
+APP_VERSION = "1.0.4"
 ```
 
 Danach dieselbe Version im GitHub-Actions-Workflow als Eingabe verwenden.
-Empfohlenes Tag-Schema: `v1.0.3`.
+Empfohlenes Tag-Schema: `v1.0.4`.
 
 ## Lokaler Linux-Build
 
@@ -41,7 +47,7 @@ dist\tablediffgenerator.exe --version
 Workflow: `.github/workflows/build-release-assets.yml`
 
 Der Workflow wird manuell gestartet und erwartet eine Version ohne führendes
-`v`, z. B. `1.0.3`. Für Linux und Windows prüft er, ob diese Version mit
+`v`, z. B. `1.0.4`. Für Linux und Windows prüft er, ob diese Version mit
 `--version` übereinstimmt und ob das Paket einen HTML-Bericht erzeugt.
 Wähle auch den gewünschten Branch. `platform: all` baut alle Plattformen,
 `platform: windows` führt nur den Windows-Job aus.
@@ -116,7 +122,7 @@ auf dem Branch `Kubernetes` veröffentlichen die Kubernetes-Tags. Der Tag
 `latest` wird von Builds auf `main` aktualisiert.
 
 Beim manuellen Start kann über die Eingabe `image_tag` zusätzlich ein fester
-Versions-Tag wie `1.0.3` veröffentlicht werden. Ein Push nach `main` erzeugt
+Versions-Tag wie `1.0.4` veröffentlicht werden. Ein Push nach `main` erzeugt
 `latest`, `kubernetes-latest` und den Commit-bezogenen Tag. Für ein Release wird
 der Container-Workflow zusätzlich manuell mit derselben Versionsnummer wie der
 GitHub-Release gestartet.

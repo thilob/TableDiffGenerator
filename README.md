@@ -65,7 +65,8 @@ und bestehende Build-Skripte erhalten.
 
 ## Nutzung
 
-Die Desktop-Anwendung und die CLI lesen bis zu 32 MiB pro HTML-Eingabedatei.
+Die Desktop-Anwendung und die CLI lesen standardmäßig bis zu 24 MiB pro
+HTML-Eingabedatei und für die optionale Parameter-CSV.
 Der Bericht zeigt die Dateinamen der Eingaben ohne lokale Verzeichnispfade.
 Die Anwendung schreibt den Bericht zunächst in eine temporäre Datei und ersetzt
 die Zieldatei erst nach erfolgreichem Schreiben. Eine Eingabedatei kann nicht
@@ -74,8 +75,8 @@ als Ziel verwendet werden.
 Für größere Vergleiche lassen sich die Grenzen beim Start über zwei
 Umgebungsvariablen setzen:
 
-- `TABLEDIFF_MAX_INPUT_MIB` gibt die Größe **pro HTML-Eingabedatei** in MiB an
-  (Standard 32).
+- `TABLEDIFF_MAX_INPUT_MIB` gibt die Größe **pro Eingabedatei** in MiB an
+  (Standard 24).
 - `TABLEDIFF_MAX_REPORT_CHARS` gibt die Größe des **erzeugten HTML-Reports**
   in Zeichen an (Standard 20.971.520).
 
@@ -230,10 +231,8 @@ CLI-Grenzen werden separat eingestellt. Die Web-Standardwerte stehen in
 Umgebungsvariablen ändern:
 
 ```text
-MAX_UPLOAD_SIZE      gesamter Request, Standard und Docker Compose 33554432 Bytes,
-                     Helm 303554432 Bytes
-MAX_FILE_SIZE        einzelne Datei, Standard und Docker Compose 8388608 Bytes,
-                     Helm 83088608 Bytes
+MAX_UPLOAD_SIZE      gesamter Request einschließlich Multipart-Daten, 121 MiB (126877696 Bytes)
+MAX_FILE_SIZE        einzelne HTML-Datei oder Parameter-CSV, 24 MiB (25165824 Bytes)
 MAX_TABLES_PER_FILE  Tabellen pro Datei, Standard und Docker Compose 1500,
                      Helm 15000
 MAX_ROWS_PER_TABLE   Zeilen pro Tabelle, Standard, Docker Compose und Helm 50000
@@ -241,6 +240,10 @@ MAX_CELLS_PER_TABLE  Zellen pro Tabelle, Standard, Docker Compose und Helm 10000
 MAX_CELL_CHARS       Zeichen pro Tabellenzelle, Standard, Docker Compose und Helm 4096
 MAX_REPORT_CHARS     Zeichen im erzeugten HTML-Report, Standard, Docker Compose und Helm 20971520
 ```
+
+Die Standardwerte für die Dateigrößen gelten auch für Docker Compose und Helm.
+Der Request bietet Platz für vier HTML-Dateien und die optionale Parameter-CSV
+mit jeweils bis zu 24 MiB.
 
 Setze `MAX_REPORT_CHARS` für die Webversion auf eine positive ganze Zahl.
 In Docker Compose steht der Wert unter `environment`. Nach einer Änderung

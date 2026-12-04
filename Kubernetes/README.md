@@ -444,16 +444,30 @@ Häufige Werte:
 - `resources`: CPU- und Speichergrenzen
 - `tmp.sizeLimit`: Größenlimit für das temporäre Upload-Verzeichnis `/tmp`
 
-Das Chart erlaubt standardmäßig einen Gesamt-Upload von `303554432` Bytes,
-eine Dateigröße von `83088608` Bytes und `15000` Tabellen je Datei. Diese
-Helm-Werte sind bewusst höher als die Standard- und Docker-Compose-Werte. Das
-Gesamtlimit gilt für den vollständigen Request einschließlich Multipart-Daten.
-Der Pod hat standardmäßig `512Mi` RAM und ein `64Mi` großes `/tmp`-Volume.
-Schon eine Datei unterhalb von `container.maxFileSize` kann daher das
-temporäre Verzeichnis überlasten. Die konfigurierten Upload-Grenzen geben an,
-welche Anfragen das Webportal annimmt. Sie garantieren keinen erfolgreichen
-Vergleich bei dieser Größe. Stimme Upload-, Temp- und RAM-Grenzen gemeinsam ab
-und teste typische Dateien sowie parallele Vergleiche.
+Das Chart erlaubt standardmäßig vier HTML-Dateien und die optionale
+Parameter-CSV mit jeweils bis zu `24 MiB` (`25165824` Bytes). Für den gesamten
+Request einschließlich Multipart-Daten stehen `121 MiB` (`126877696` Bytes)
+zur Verfügung. Der Pod hat standardmäßig `512Mi` RAM und ein `256Mi` großes
+`/tmp`-Volume für die Uploads und ihre Arbeitskopien. Das Parser-Limit beträgt
+`15000` Tabellen pro HTML-Datei. Stimme bei eigenen Werten oder parallelen
+großen Vergleichen die Upload-, Speicher- und Ressourcenlimits aufeinander ab.
+Für ein Upgrade eines Releases mit eigenen Größenwerten setze die drei
+betreffenden Werte in der verwendeten Values-Datei oder gib sie explizit mit:
+
+```bash
+IMAGE_TAG="kubernetes-$(git rev-parse --short=12 HEAD)"
+helm upgrade tablediffgenerator Kubernetes/helm/tablediffgenerator \
+  --namespace tablediff \
+  --reuse-values \
+  --set-string image.tag="$IMAGE_TAG" \
+  --set-string container.maxFileSize=25165824 \
+  --set-string container.maxUploadSize=126877696 \
+  --set-string tmp.sizeLimit=256Mi
+```
+
+Das Beispiel setzt einen erfolgreich gebauten Commit auf `main` und ein Release
+mit dem GHCR-Repository als `image.repository` voraus. Ingress und vorgelagerte
+Proxys müssen Requests dieser Größe ebenfalls zulassen.
 
 Werte können beim Installieren überschrieben werden:
 

@@ -18,6 +18,10 @@ des erzeugten Programms und lässt es einen HTML-Vergleich erstellen. Der
 Linux-Runner verwendet Ubuntu 24.04. Prüfe das Paket zusätzlich auf der
 ältesten Linux-Distribution, die du unterstützen willst.
 
+Kommandozeile und Tk-Anwendung verwenden dieselben Desktop-Grenzen. Sie
+verarbeiten standardmäßig bis zu vier HTML-Dateien mit jeweils 24 MiB und
+eine optionale Parameter-CSV mit bis zu 24 MiB.
+
 Vor der Kundenauslieferung steht der GUI-Test auf sauberen Zielsystemen aus.
 Der Workflow erzeugt SHA-256-Prüfsummen. Eine Herausgebersignatur und ein
 GitHub-Herkunftsnachweis werden derzeit nicht erzeugt.
