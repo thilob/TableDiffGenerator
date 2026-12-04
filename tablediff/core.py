@@ -10,9 +10,6 @@ from pathlib import Path
 from typing import Iterable
 
 
-DEFAULT_MAX_TABLES_PER_FILE = 8520
-
-
 @dataclass(frozen=True)
 class ParseLimits:
     max_file_bytes: int
@@ -20,6 +17,15 @@ class ParseLimits:
     max_rows_per_table: int
     max_cells_per_table: int
     max_cell_chars: int
+
+
+DEFAULT_PARSE_LIMITS = ParseLimits(
+    max_file_bytes=72 * 1024 * 1024,
+    max_tables=25560,
+    max_rows_per_table=150000,
+    max_cells_per_table=300000,
+    max_cell_chars=12288,
+)
 
 
 class ParseLimitError(ValueError):

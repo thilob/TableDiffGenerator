@@ -41,7 +41,7 @@ class WebAppTests(TestCase):
 
     def test_compare_accepts_four_files_at_the_size_limit_with_parameters(self) -> None:
         source = (PROJECT_ROOT / "testdata" / "tablediff_ui5_a.html").read_bytes()
-        file_size = 24 * 1024 * 1024
+        file_size = 72 * 1024 * 1024
         source = (source + b"\n<!--").ljust(file_size - 3) + b"-->"
         uploads = [(BytesIO(source), f"input-{index}.html") for index in range(4)]
 
@@ -72,6 +72,14 @@ class WebAppTests(TestCase):
 
         self.assertEqual(400, response.status_code)
         self.assertIn("Bitte 1 bis 4 HTML-Dateien auswählen.", response.get_data(as_text=True))
+
+    def test_compare_allows_tables_above_the_old_cell_limit(self) -> None:
+        table = b"<table><tr>" + b"<td>x</td>" * 100001 + b"</tr></table>"
+        response = self.client.post(
+            "/compare", data={"files": (BytesIO(table), "input.html")}
+        )
+
+        self.assertEqual(200, response.status_code)
 
     def test_compare_accepts_parameter_csv(self) -> None:
         source = PROJECT_ROOT / "testdata" / "tablediff_ui5_a.html"

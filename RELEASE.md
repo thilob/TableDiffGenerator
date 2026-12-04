@@ -3,11 +3,11 @@
 Aktuelle Version: `1.0.4`
 
 Version `1.0.4` verarbeitet standardmäßig bis zu vier HTML-Dateien mit jeweils
-24 MiB in der Webanwendung, auf der Kommandozeile und in der Tk-Anwendung. Das
-Weblimit von 121 MiB umfasst auch die optionale Parameter-CSV und die
+72 MiB in der Webanwendung, auf der Kommandozeile und in der Tk-Anwendung. Das
+Weblimit von 363 MiB umfasst auch die optionale Parameter-CSV und die
 Multipart-Daten. Für Kubernetes liefert Chart `1.0.4` die passenden Upload- und
 Speichergrenzen.
-Die Standardgrenze für den Parser beträgt 8.520 Tabellen je HTML-Datei.
+Die Standardgrenze für den Parser beträgt 25.560 Tabellen je HTML-Datei.
 
 ## Versionsnummer erhöhen
 

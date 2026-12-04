@@ -438,18 +438,19 @@ Häufige Werte:
 - `container.maxFileSize`: maximale Größe einer einzelnen Datei in Bytes
 - `container.maxTablesPerFile`: maximale Tabellenanzahl je Datei
 - `container.maxReportChars`: maximale Größe des erzeugten HTML-Berichts in
-  Zeichen, standardmäßig `20971520`
+  Zeichen, standardmäßig `62914560`
 - `ingress.enabled`: Ingress ein- oder ausschalten
 - `auth.enabled`: optionale Basic-Auth aktivieren, standardmäßig deaktiviert
 - `resources`: CPU- und Speichergrenzen
 - `tmp.sizeLimit`: Größenlimit für das temporäre Upload-Verzeichnis `/tmp`
 
 Das Chart erlaubt standardmäßig vier HTML-Dateien und die optionale
-Parameter-CSV mit jeweils bis zu `24 MiB` (`25165824` Bytes). Für den gesamten
-Request einschließlich Multipart-Daten stehen `121 MiB` (`126877696` Bytes)
-zur Verfügung. Der Pod hat standardmäßig `512Mi` RAM und ein `256Mi` großes
+Parameter-CSV mit jeweils bis zu `72 MiB` (`75497472` Bytes). Für den gesamten
+Request einschließlich Multipart-Daten stehen `363 MiB` (`380633088` Bytes)
+zur Verfügung. Der Pod hat standardmäßig `512Mi` RAM und ein `768Mi` großes
 `/tmp`-Volume für die Uploads und ihre Arbeitskopien. Das Parser-Limit beträgt
-`8520` Tabellen pro HTML-Datei. Stimme bei eigenen Werten oder parallelen
+`25560` Tabellen pro HTML-Datei. Je Tabelle gelten `150000` Zeilen,
+`300000` Zellen und `12288` Zeichen pro Zelle. Stimme bei eigenen Werten oder parallelen
 großen Vergleichen die Upload-, Speicher- und Ressourcenlimits aufeinander ab.
 Für ein Upgrade eines Releases mit eigenen Limits setze die betreffenden Werte
 in der verwendeten Values-Datei oder gib sie explizit mit:
@@ -460,10 +461,14 @@ helm upgrade tablediffgenerator Kubernetes/helm/tablediffgenerator \
   --namespace tablediff \
   --reuse-values \
   --set-string image.tag="$IMAGE_TAG" \
-  --set-string container.maxFileSize=25165824 \
-  --set-string container.maxUploadSize=126877696 \
-  --set-string container.maxTablesPerFile=8520 \
-  --set-string tmp.sizeLimit=256Mi
+  --set-string container.maxFileSize=75497472 \
+  --set-string container.maxUploadSize=380633088 \
+  --set-string container.maxRowsPerTable=150000 \
+  --set-string container.maxCellsPerTable=300000 \
+  --set-string container.maxCellChars=12288 \
+  --set-string container.maxReportChars=62914560 \
+  --set-string container.maxTablesPerFile=25560 \
+  --set-string tmp.sizeLimit=768Mi
 ```
 
 Das Beispiel setzt einen erfolgreich gebauten Commit auf `main` und ein Release

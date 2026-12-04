@@ -16,7 +16,7 @@ from tempfile import NamedTemporaryFile
 
 from .assets import REPORT_CSS, REPORT_JS
 from .core import (
-    DEFAULT_MAX_TABLES_PER_FILE,
+    DEFAULT_PARSE_LIMITS as DESKTOP_PARSE_LIMITS,
     ParseLimitError,
     ParseLimits,
     make_anchor,
@@ -29,14 +29,7 @@ from .core import (
 from .metadata import APP_NAME
 
 MIB = 1024 * 1024
-MAX_REPORT_CHARS = 20 * MIB
-DESKTOP_PARSE_LIMITS = ParseLimits(
-    max_file_bytes=24 * MIB,
-    max_tables=DEFAULT_MAX_TABLES_PER_FILE,
-    max_rows_per_table=50000,
-    max_cells_per_table=100000,
-    max_cell_chars=4096,
-)
+MAX_REPORT_CHARS = 60 * MIB
 
 
 def desktop_limit(name: str, default: int, maximum: int = sys.maxsize) -> int:

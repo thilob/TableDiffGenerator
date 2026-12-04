@@ -49,11 +49,11 @@ class DesktopReportTests(TestCase):
                 build_report([self.source], output, "Codeplug\\", limits)
             self.assertEqual("Alter Report", output.read_text(encoding="utf-8"))
 
-    def test_default_input_size_limit_accepts_exactly_24_mib(self) -> None:
+    def test_default_input_size_limit_accepts_exactly_72_mib(self) -> None:
         with TemporaryDirectory() as directory:
             source = Path(directory) / self.source.name
             output = Path(directory) / "report.html"
-            file_size = 24 * 1024 * 1024
+            file_size = 72 * 1024 * 1024
             contents = self.source.read_bytes() + b"\n<!--"
             source.write_bytes(contents.ljust(file_size - 3) + b"-->")
 
@@ -70,12 +70,12 @@ class DesktopReportTests(TestCase):
         self.assertIn(f">{self.source.name}</span>", report)
         self.assertNotIn(str(self.source), report)
 
-    def test_default_table_limit_accepts_8520_tables_per_file(self) -> None:
+    def test_default_table_limit_accepts_25560_tables_per_file(self) -> None:
         with TemporaryDirectory() as directory:
             source = Path(directory) / self.source.name
             output = Path(directory) / "report.html"
             table = b"<table><tr><td>Test</td></tr></table>"
-            source.write_bytes(table * 8520)
+            source.write_bytes(table * 25560)
 
             build_report([source], output, "Codeplug\\")
             self.assertTrue(output.is_file())

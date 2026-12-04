@@ -13,16 +13,16 @@ services:
       GUNICORN_TIMEOUT: "120"
       GUNICORN_GRACEFUL_TIMEOUT: "30"
       GUNICORN_KEEP_ALIVE: "5"
-      MAX_UPLOAD_SIZE: "126877696"
-      MAX_FILE_SIZE: "25165824"
-      MAX_TABLES_PER_FILE: "8520"
-      MAX_ROWS_PER_TABLE: "50000"
-      MAX_CELLS_PER_TABLE: "100000"
-      MAX_CELL_CHARS: "4096"
-      MAX_REPORT_CHARS: "20971520"
+      MAX_UPLOAD_SIZE: "380633088"
+      MAX_FILE_SIZE: "75497472"
+      MAX_TABLES_PER_FILE: "25560"
+      MAX_ROWS_PER_TABLE: "150000"
+      MAX_CELLS_PER_TABLE: "300000"
+      MAX_CELL_CHARS: "12288"
+      MAX_REPORT_CHARS: "62914560"
     read_only: true
     tmpfs:
-      - /tmp:size=256m,mode=1777
+      - /tmp:size=768m,mode=1777
     security_opt:
       - no-new-privileges:true
     cap_drop:
