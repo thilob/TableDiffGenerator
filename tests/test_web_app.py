@@ -23,6 +23,7 @@ class WebAppTests(TestCase):
 
         self.assertEqual(4, MAX_FILES)
         self.assertEqual(4, page.count('name="files"'))
+        self.assertIn('name="parameters"', page)
         self.assertIn(f"Webportal {APP_VERSION}", page)
 
     def test_compare_accepts_four_files(self) -> None:
@@ -49,6 +50,24 @@ class WebAppTests(TestCase):
 
         self.assertEqual(400, response.status_code)
         self.assertIn("Bitte 1 bis 4 HTML-Dateien auswählen.", response.get_data(as_text=True))
+
+    def test_compare_accepts_parameter_csv(self) -> None:
+        source = PROJECT_ROOT / "testdata" / "tablediff_ui5_a.html"
+        response = self.client.post(
+            "/compare",
+            data={
+                "files": (BytesIO(source.read_bytes()), source.name),
+                "parameters": (
+                    BytesIO(b"Codeplug\\General/Parameter 01-001,8286\n"),
+                    "parameters.csv",
+                ),
+            },
+        )
+
+        self.assertEqual(200, response.status_code)
+        report = response.get_data(as_text=True)
+        self.assertIn("class='parameter-badge parameter-match'", report)
+        self.assertIn("Sollwert: <code>8286</code>", report)
 
     def test_compare_enforces_configured_report_limit(self) -> None:
         source = (PROJECT_ROOT / "testdata" / "tablediff_ui5_a.html").read_bytes()

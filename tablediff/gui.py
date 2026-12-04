@@ -107,6 +107,7 @@ class TableDiffGui:
         self.root = root
         self.root.title(f"{APP_NAME} {APP_VERSION}")
         self.file_vars = [tk.StringVar() for _ in range(4)]
+        self.parameter_var = tk.StringVar()
         self.marker_var = tk.StringVar(value=DEFAULT_TABLE_MARKER)
         self.output_var = tk.StringVar(value=str(Path.cwd() / "tablediff_report.html"))
         self.open_report_var = tk.BooleanVar(value=True)
@@ -214,7 +215,21 @@ class TableDiffGui:
                 command=lambda i=index - 1: self._select_input(i),
             ).grid(row=row, column=2, sticky="ew", pady=3)
 
-        marker_row = 5
+        parameter_row = 5
+        ttk.Label(frame, text="Parameter-CSV (optional)").grid(
+            row=parameter_row, column=0, sticky="w", pady=4
+        )
+        ttk.Entry(frame, textvariable=self.parameter_var, style="Compare.TEntry").grid(
+            row=parameter_row, column=1, sticky="ew", padx=10, pady=4
+        )
+        ttk.Button(
+            frame,
+            text="Auswählen",
+            style="Compare.TButton",
+            command=self._select_parameters,
+        ).grid(row=parameter_row, column=2, sticky="ew", pady=3)
+
+        marker_row = 6
         ttk.Label(frame, text="Tabellen-Suchbegriff").grid(
             row=marker_row, column=0, sticky="w", pady=(14, 4)
         )
@@ -227,7 +242,7 @@ class TableDiffGui:
             pady=(14, 4),
         )
 
-        output_row = 6
+        output_row = 7
         ttk.Label(frame, text="Ausgabedatei").grid(
             row=output_row, column=0, sticky="w", pady=4
         )
@@ -245,10 +260,10 @@ class TableDiffGui:
             frame,
             text="Report nach dem Erzeugen öffnen",
             variable=self.open_report_var,
-        ).grid(row=7, column=0, columnspan=3, sticky="w", pady=(10, 4))
+        ).grid(row=8, column=0, columnspan=3, sticky="w", pady=(10, 4))
 
         action_frame = ttk.Frame(frame)
-        action_frame.grid(row=8, column=0, columnspan=3, sticky="ew", pady=(14, 4))
+        action_frame.grid(row=9, column=0, columnspan=3, sticky="ew", pady=(14, 4))
         action_frame.columnconfigure(0, weight=1)
         ttk.Button(
             action_frame,
@@ -297,6 +312,14 @@ class TableDiffGui:
                     str(Path(filename).with_name("tablediff_report.html"))
                 )
 
+    def _select_parameters(self) -> None:
+        filename = filedialog.askopenfilename(
+            title="Parameter-CSV auswählen",
+            filetypes=[("CSV-Dateien", "*.csv"), ("Alle Dateien", "*.*")],
+        )
+        if filename:
+            self.parameter_var.set(filename)
+
     def _select_output(self) -> None:
         filename = filedialog.asksaveasfilename(
             title="Vergleichsreport speichern",
@@ -339,7 +362,11 @@ class TableDiffGui:
             self.status_var.set("Vergleich wird erzeugt ...")
             self.root.update_idletasks()
             output_file.parent.mkdir(parents=True, exist_ok=True)
-            build_report(input_files, output_file, table_marker)
+            parameter_path = self.parameter_var.get().strip()
+            build_report(
+                input_files, output_file, table_marker,
+                parameter_file=Path(parameter_path) if parameter_path else None,
+            )
         except Exception as error:
             self.status_var.set("Fehler beim Erzeugen des Reports.")
             messagebox.showerror("Fehler", str(error))

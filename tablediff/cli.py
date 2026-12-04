@@ -32,6 +32,9 @@ def create_parser() -> argparse.ArgumentParser:
         "files", nargs="*", type=Path, help="HTML-Dateien, die verglichen werden sollen"
     )
     parser.add_argument(
+        "--parameters", type=Path, help="Optionale CSV-Datei mit Parameter-Sollwerten"
+    )
+    parser.add_argument(
         "-o",
         "--output",
         type=Path,
@@ -75,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("Der Tabellen-Suchbegriff darf nicht leer sein.")
 
     try:
-        build_report(args.files, args.output, args.table_marker)
+        build_report(args.files, args.output, args.table_marker, parameter_file=args.parameters)
     except (OSError, ValueError) as error:
         parser.error(str(error))
 

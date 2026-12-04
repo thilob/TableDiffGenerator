@@ -128,6 +128,35 @@ Kurzform:
 python3 compare_codeplug_html.py file1.html file2.html -m "Codeplug\\" -o vergleich.html
 ```
 
+### Parameter prüfen
+
+Für den Sollwertvergleich kann in der Desktop- und Weboberfläche eine
+optionale Parameter-CSV ausgewählt werden. Auf der Kommandozeile:
+
+```bash
+python3 compare_codeplug_html.py file1.html file2.html --parameters parameter.csv -o vergleich.html
+```
+
+Die Datei enthält zwei kommagetrennte Spalten in UTF-8 ohne Kopfzeile.
+Verwende den im Report angezeigten Tabellennamen und die Wertebezeichnung,
+verbunden durch `/`. Werte mit Kommas stehen in Anführungszeichen.
+
+```csv
+Codeplug\General/Parameter 01-001,8286
+Codeplug\General/Parameter 01-002,Open 22
+```
+
+Bei einem passenden Schlüssel zeigt der Report den Sollwert und die
+Kennzeichnung **Parameter** an. Sie ist grün, wenn der bereits für den Report
+aufbereitete Wert in jeder HTML-Datei exakt dem CSV-Sollwert entspricht.
+Groß- und Kleinschreibung zählen. Bei fehlenden oder abweichenden Werten ist
+die Kennzeichnung rot und die betroffenen Dateizellen sind umrandet. Ein
+leerer CSV-Sollwert kann mit einem vorhandenen leeren HTML-Wert übereinstimmen.
+
+Der globale Schalter **Parameter** beschränkt die Ansicht auf alle markierten
+Zeilen. Mit aktivem **Diff** und gewähltem **Prüfstatus** gelten diese Filter
+zusätzlich. Am Ende des Reports stehen die CSV-Schlüssel ohne Treffer.
+
 ### Ergebnis exportieren
 
 Der erzeugte HTML-Report enthält Schaltflächen für den PDF- und CSV-Export.

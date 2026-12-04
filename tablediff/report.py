@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import csv
 import html
+import io
 import json
 import os
 import sys
@@ -14,6 +16,7 @@ from tempfile import NamedTemporaryFile
 
 from .assets import REPORT_CSS, REPORT_JS
 from .core import (
+    ParseLimitError,
     ParseLimits,
     make_anchor,
     ordered_union,
@@ -75,13 +78,55 @@ def review_id(value: object) -> str:
     return sha256(encoded.encode("ascii")).hexdigest()
 
 
+def read_parameters(path: Path, max_bytes: int) -> dict[str, str]:
+    with path.open("rb") as source:
+        data = source.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        raise ParseLimitError("Die Parameter-CSV ist zu groß.")
+    try:
+        content = data.decode("utf-8-sig")
+    except UnicodeDecodeError as error:
+        raise ValueError("Die Parameter-CSV muss UTF-8-kodiert sein.") from error
+
+    reader = csv.reader(io.StringIO(content, newline=""), strict=True)
+    parameters: dict[str, str] = {}
+    while True:
+        line = reader.line_num + 1
+        try:
+            row = next(reader)
+        except StopIteration:
+            return parameters
+        except csv.Error as error:
+            raise ValueError(f"Zeile {line} der Parameter-CSV ist ungültig.") from error
+        if not row:
+            continue
+        if len(row) != 2:
+            raise ValueError(f"Zeile {line} der Parameter-CSV muss zwei Spalten haben.")
+        key, value = row
+        if "/" not in key.strip()[1:-1]:
+            raise ValueError(
+                f"Zeile {line} der Parameter-CSV benötigt einen Schlüssel im Format "
+                "Tabellenname/Wertebezeichnung."
+            )
+        if key in parameters:
+            raise ValueError(f"Zeile {line} der Parameter-CSV enthält einen doppelten Schlüssel.")
+        parameters[key] = value
+
+
 def build_report_html(
     input_files: list[Path],
     table_marker: str,
     limits: ParseLimits | None = None,
     *,
     max_report_chars: int = MAX_REPORT_CHARS,
+    parameter_file: Path | None = None,
 ) -> str:
+    has_parameters = parameter_file is not None
+    parameters = (
+        read_parameters(parameter_file, (limits or DESKTOP_PARSE_LIMITS).max_file_bytes)
+        if parameter_file is not None else {}
+    )
+    unmatched = set(parameters)
     parsed_files = [
         parse_codeplug_tables(path, table_marker, limits) for path in input_files
     ]
@@ -133,6 +178,11 @@ def build_report_html(
         "<button type='button' class='summary-label summary-label-different global-filter-button' data-status='different' aria-pressed='false'>Abweichungen</button>",
         "<button type='button' class='summary-label summary-label-missing global-filter-button' data-status='missing' aria-pressed='false'>Fehlende</button>",
         "<button type='button' class='summary-label summary-label-diff global-filter-button' data-status='diff' aria-pressed='false'>Diff</button>",
+        (
+            "<button id='parameter-filter' type='button' class='summary-label summary-label-diff' "
+            "aria-pressed='false'>Parameter</button>"
+            if has_parameters else ""
+        ),
         "<label class='review-filter-label'>Prüfstatus <select id='review-filter'>",
         "<option value='all'>Geprüfte und ungeprüfte</option>",
         "<option value='checked'>Nur geprüfte</option>",
@@ -231,11 +281,14 @@ def build_report_html(
         report_parts.append("<thead><tr><th>Key</th>")
         for path in input_files:
             report_parts.append(f"<th>{html.escape(path.name)}</th>")
+        if has_parameters:
+            report_parts.append("<th scope='col'>Parameter-Prüfung</th>")
         report_parts.append("<th scope='col'>Prüfvermerk</th></tr></thead><tbody>")
         if not keys:
             report_parts.append(
                 render_row(
-                    "Tabelle fehlt oder leer", [None] * len(input_files), "missing"
+                    "Tabelle fehlt oder leer", [None] * len(input_files), "missing",
+                    show_parameters=has_parameters,
                 )
             )
         else:
@@ -243,14 +296,27 @@ def build_report_html(
                 values = [
                     rows.get(key) if key in rows else None for rows in per_file_rows
                 ]
-                report_parts.append(
-                    render_row(key, values, row_status(values), review_id([title, key]))
-                )
+                parameter_key = f"{title}/{key}"
+                expected = parameters.get(parameter_key)
+                unmatched.discard(parameter_key)
+                report_parts.append(render_row(
+                    key, values, row_status(values), review_id([title, key]),
+                    expected=expected, show_parameters=has_parameters,
+                ))
 
         report_parts.append("</tbody></table>")
         report_parts.append("</div>")
         report_parts.append("</details>")
 
+    if unmatched:
+        report_parts.append(
+            "<details class='ui5-section ui5-panel' open>"
+            f"<summary>CSV-Schlüssel ohne Treffer ({len(unmatched)})</summary><ul>"
+        )
+        for key in parameters:
+            if key in unmatched:
+                report_parts.append(f"<li>{html.escape(key)}</li>")
+        report_parts.append("</ul></details>")
     report_parts.extend(["</main>", "</body>", "</html>"])
     return report_parts.render()
 
@@ -260,8 +326,11 @@ def build_report(
     output_file: Path,
     table_marker: str,
     limits: ParseLimits | None = None,
+    *,
+    parameter_file: Path | None = None,
 ) -> None:
-    for path in input_files:
+    source_files = input_files if parameter_file is None else [*input_files, parameter_file]
+    for path in source_files:
         if output_file.resolve() == path.resolve() or (
             output_file.exists() and output_file.samefile(path)
         ):
@@ -276,7 +345,8 @@ def build_report(
         limits = replace(DESKTOP_PARSE_LIMITS, max_file_bytes=input_mib * MIB)
     report_chars = desktop_limit("TABLEDIFF_MAX_REPORT_CHARS", MAX_REPORT_CHARS)
     report = build_report_html(
-        input_files, table_marker, limits, max_report_chars=report_chars
+        input_files, table_marker, limits, max_report_chars=report_chars,
+        parameter_file=parameter_file,
     )
     temporary_path = None
     try:
@@ -313,20 +383,45 @@ def render_summary_metrics(anchor: str, counts: Counter[str]) -> str:
 
 
 def render_row(
-    key: str, values: list[str | None], status: str, row_id: str | None = None
+    key: str,
+    values: list[str | None],
+    status: str,
+    row_id: str | None = None,
+    *,
+    expected: str | None = None,
+    show_parameters: bool = False,
 ) -> str:
     review_attribute = f" data-review-id='{row_id}'" if row_id else ""
+    parameter_attribute = " data-parameter='true'" if expected is not None else ""
     cells = [
-        f"<tr data-status='{html.escape(status, quote=True)}'{review_attribute}>"
+        f"<tr data-status='{html.escape(status, quote=True)}'{review_attribute}{parameter_attribute}>"
         f"<td>{html.escape(key)}</td>"
     ]
     for value in values:
         css_class = value_class(values, value)
+        title = ""
+        if expected is not None and value != expected:
+            css_class += " parameter-mismatch"
+            reason = "Wert fehlt" if value is None else "Weicht vom Sollwert ab"
+            title = f" title='{reason}'"
         display_value = "" if value is None else value
         if display_value == "":
-            cells.append(f"<td class='{css_class} empty'>&nbsp;</td>")
+            cells.append(f"<td class='{css_class} empty'{title}>&nbsp;</td>")
         else:
-            cells.append(f"<td class='{css_class}'>{html.escape(display_value)}</td>")
+            cells.append(f"<td class='{css_class}'{title}>{html.escape(display_value)}</td>")
+    if show_parameters:
+        if expected is None:
+            cells.append("<td class='parameter-cell'></td>")
+        else:
+            matches = all(value == expected for value in values)
+            state = "match" if matches else "mismatch"
+            label = "stimmt überein" if matches else "Abweichung"
+            target = f"<code>{html.escape(expected)}</code>" if expected else "(leer)"
+            cells.append(
+                "<td class='parameter-cell'>"
+                f"<span class='parameter-badge parameter-{state}'>Parameter · {label}</span>"
+                f"<div>Sollwert: {target}</div></td>"
+            )
     if row_id:
         label = html.escape(key, quote=True)
         cells.append(

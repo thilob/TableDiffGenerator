@@ -52,6 +52,56 @@ class DesktopReportTests(TestCase):
         self.assertIn(f">{self.source.name}</span>", report)
         self.assertNotIn(str(self.source), report)
 
+    def test_parameters_compare_each_file_and_list_unmatched_keys(self) -> None:
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            first, second = folder / "first.html", folder / "second.html"
+            table = "<table><tr><td>Codeplug\\General</td></tr></table><table>"
+            rows = (
+                "<tr><td>1</td><td>Exact</td><td>A, B</td></tr>"
+                "<tr><td>2</td><td>Case</td><td>hello</td></tr>"
+            )
+            first.write_text(
+                table + rows + "<tr><td>3</td><td>Empty</td><td></td></tr></table>",
+                encoding="utf-8",
+            )
+            second.write_text(table + rows + "</table>", encoding="utf-8")
+            parameters = folder / "parameters.csv"
+            parameters.write_text(
+                'Codeplug\\General/Exact,"A, B"\n'
+                'Codeplug\\General/Case,Hello\n'
+                'Codeplug\\General/Empty,\n'
+                'Codeplug\\General/<unknown>,x\n',
+                encoding="utf-8-sig",
+            )
+
+            report = build_report_html(
+                [first, second], "Codeplug\\", parameter_file=parameters
+            )
+
+            self.assertIn("id='parameter-filter'", report)
+            self.assertEqual(3, report.count("data-parameter='true'"))
+            self.assertEqual(1, report.count("class='parameter-badge parameter-match'"))
+            self.assertEqual(2, report.count("class='parameter-badge parameter-mismatch'"))
+            self.assertEqual(2, report.count("title='Weicht vom Sollwert ab'"))
+            self.assertEqual(1, report.count("title='Wert fehlt'"))
+            self.assertIn("Sollwert: <code>A, B</code>", report)
+            self.assertIn("<li>Codeplug\\General/&lt;unknown&gt;</li>", report)
+
+    def test_invalid_parameter_rows_report_line_numbers(self) -> None:
+        with TemporaryDirectory() as directory:
+            parameters = Path(directory) / "parameters.csv"
+            for row, message in (
+                ("Table/Key,duplicate", "doppelten Schlüssel"),
+                ("Table/Key,value,extra", "zwei Spalten"),
+            ):
+                with self.subTest(row=row):
+                    parameters.write_text(f"Table/Key,value\n{row}\n", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, f"Zeile 2.*{message}"):
+                        build_report_html(
+                            [self.source], "Codeplug\\", parameter_file=parameters
+                        )
+
 
 class RenderSummaryMetricsTests(TestCase):
     def test_diff_combines_different_and_missing_rows(self) -> None:

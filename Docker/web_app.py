@@ -212,6 +212,10 @@ PORTAL_TEMPLATE = """
                                 <input id="file-{{ index }}" name="files" type="file" accept=".html,.htm">
                             </div>
                         {% endfor %}
+                        <div class="file-row">
+                            <label for="parameters">Parameter-CSV (optional)</label>
+                            <input id="parameters" name="parameters" type="file" accept=".csv,text/csv">
+                        </div>
                     </div>
                     <div>
                         <label for="table-marker">Tabellen-Suchbegriff</label>
@@ -348,6 +352,10 @@ def compare() -> Response | tuple[str, int]:
             "Nur HTML-Dateien sind erlaubt: " + ", ".join(invalid_files)
         ), 400
 
+    parameter_upload = request.files.get("parameters")
+    if parameter_upload and Path(parameter_upload.filename).suffix.lower() != ".csv":
+        return render_portal("Die Parameterdatei muss eine CSV-Datei sein."), 400
+
     with tempfile.TemporaryDirectory(prefix="tablediff-web-") as temp_dir:
         input_files: list[Path] = []
         for index, upload in enumerate(uploads, start=1):
@@ -360,8 +368,13 @@ def compare() -> Response | tuple[str, int]:
                 raise ParseLimitError("Eine hochgeladene Datei ist zu gross.")
             input_files.append(target)
 
+        parameter_file = None
+        if parameter_upload:
+            parameter_file = Path(temp_dir) / "parameters.csv"
+            parameter_upload.save(parameter_file)
         report = build_report_html(
-            input_files, table_marker, UPLOAD_LIMITS, max_report_chars=MAX_REPORT_CHARS
+            input_files, table_marker, UPLOAD_LIMITS, max_report_chars=MAX_REPORT_CHARS,
+            parameter_file=parameter_file,
         )
 
     return Response(report, mimetype="text/html")
