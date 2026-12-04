@@ -20,13 +20,13 @@ service:
 
 container:
   port: 8080
-  maxUploadSize: "126877696"
-  maxFileSize: "25165824"
-  maxTablesPerFile: "8520"
-  maxRowsPerTable: "50000"
-  maxCellsPerTable: "100000"
-  maxCellChars: "4096"
-  maxReportChars: "20971520"
+  maxUploadSize: "380633088"
+  maxFileSize: "75497472"
+  maxTablesPerFile: "25560"
+  maxRowsPerTable: "150000"
+  maxCellsPerTable: "300000"
+  maxCellChars: "12288"
+  maxReportChars: "62914560"
 
 ingress:
   enabled: false
@@ -61,7 +61,7 @@ securityContext:
       - ALL
 
 tmp:
-  sizeLimit: 256Mi
+  sizeLimit: 768Mi
 
 auth:
   enabled: false

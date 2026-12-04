@@ -1,6 +1,6 @@
 # Programmprinzip und Architektur
 
-Der TableDiffGenerator erstellt einen interaktiven HTML-Report aus einer bis vier Codeplug-HTML-Dateien. Er vergleicht Feldwerte je Tabelle und kann sie zusätzlich gegen Sollwerte aus einer Parameter-CSV prüfen. Die Prüfvermerke zur manuellen Kontrolle werden im Browser bearbeitet und separat als JSON gespeichert. Desktop, CLI und Web erlauben standardmäßig 24 MiB je HTML-Datei und für die optionale Parameter-CSV. Das Weblimit für den gesamten Multipart-Request beträgt 121 MiB. Der Parser verarbeitet standardmäßig bis zu 8.520 Tabellen je HTML-Datei. Das Programm verarbeitet Dateien und erzeugt Auswertungen. Es schreibt keine Konfiguration auf Funkgeräte.
+Der TableDiffGenerator erstellt einen interaktiven HTML-Report aus einer bis vier Codeplug-HTML-Dateien. Er vergleicht Feldwerte je Tabelle und kann sie zusätzlich gegen Sollwerte aus einer Parameter-CSV prüfen. Die Prüfvermerke zur manuellen Kontrolle werden im Browser bearbeitet und separat als JSON gespeichert. Desktop, CLI und Web erlauben standardmäßig 72 MiB je HTML-Datei und für die optionale Parameter-CSV. Das Weblimit für den gesamten Multipart-Request beträgt 363 MiB. Der Parser verarbeitet standardmäßig bis zu 25.560 Tabellen je HTML-Datei. Pro Tabelle gelten 150.000 Zeilen und 300.000 Zellen, pro Zelle 12.288 Zeichen. Das Programm verarbeitet Dateien und erzeugt Auswertungen. Es schreibt keine Konfiguration auf Funkgeräte.
 
 ```mermaid
 flowchart LR

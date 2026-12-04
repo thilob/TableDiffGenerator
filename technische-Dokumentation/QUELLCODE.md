@@ -31,6 +31,6 @@ Die Links öffnen die vollständigen Dateien des eingefrorenen Quellstands. Der 
 
 ## Tests und Beispieldaten
 
-- [test_report.py](quellstand/tests/test_report.py) prüft unter anderem die Report-Ausgabe, die 24-MiB-Eingabegrenze und das Reportlimit, Parameterprüfung, Prüfvermerk-Zuordnung und den Skripthash für die Web-CSP.
-- [test_web_app.py](quellstand/tests/test_web_app.py) prüft das Webformular und per Flask-Testclient den gemeinsamen Upload von vier 24 MiB großen HTML-Dateien mit optionaler Parameter-CSV.
+- [test_report.py](quellstand/tests/test_report.py) prüft unter anderem die Report-Ausgabe, die 72-MiB-Eingabegrenze und das Reportlimit, Parameterprüfung, Prüfvermerk-Zuordnung und den Skripthash für die Web-CSP.
+- [test_web_app.py](quellstand/tests/test_web_app.py) prüft das Webformular und per Flask-Testclient den gemeinsamen Upload von vier 72 MiB großen HTML-Dateien mit optionaler Parameter-CSV.
 - [Testdaten](quellstand/testdata/) enthalten zwei HTML-Dateien und die Parameter-CSV. Die vollständige Testsuite lässt sich aus `quellstand/` mit `python -m unittest discover -s tests` ausführen, wenn die Web-Abhängigkeiten installiert sind.

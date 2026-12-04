@@ -30,7 +30,7 @@ from tablediff.web_limits import DEFAULT_WEB_PARSE_LIMITS  # noqa: E402
 
 
 MAX_FILES = 4
-MULTIPART_OVERHEAD_BYTES = 1024 * 1024
+MULTIPART_OVERHEAD_BYTES = 3 * 1024 * 1024
 MAX_TABLE_MARKER_CHARS = 128
 ALLOWED_EXTENSIONS = {".html", ".htm"}
 REPORT_JS_HASH = base64.b64encode(hashlib.sha256(REPORT_JS.encode()).digest()).decode()

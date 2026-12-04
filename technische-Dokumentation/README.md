@@ -3,8 +3,8 @@
 | Merkmal | Stand |
 | --- | --- |
 | Anwendungsversion | 1.0.4 |
-| Dokumentationsstand | 4. Dezember 2026 |
-| Dokumentierter Git-Commit | `82dc42c4dd40990939ff3a030b3d21680208079e` |
+| Dokumentationsstand | 5. Dezember 2026 |
+| Dokumentierter Git-Commit | `2e00380d401f8f92ef6c2cb185981d8342f7c6a6` |
 | Herkunft | Branch `main` |
 | Zielgruppe | Entwicklung, Betrieb und Informationssicherheitsbeauftragte |
 
