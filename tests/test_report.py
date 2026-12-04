@@ -2,6 +2,8 @@
 
 import base64
 import hashlib
+import json
+import re
 from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -51,6 +53,35 @@ class DesktopReportTests(TestCase):
         report = build_report_html([self.source], "Codeplug\\")
         self.assertIn(f">{self.source.name}</span>", report)
         self.assertNotIn(str(self.source), report)
+
+    def test_build_offers_matching_review_export_next_to_output(self) -> None:
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "Vergleich & Prüfung.html"
+            review_file = output.with_suffix(".json")
+            build_report([self.source], output, "Codeplug\\")
+            report = output.read_text(encoding="utf-8")
+            self.assertNotIn("Passende Prüfvermerk-Datei gefunden", report)
+            comparison_id = re.search(r"data-comparison-id='([0-9a-f]+)'", report)[1]
+            row_id = re.search(r"data-review-id='([0-9a-f]+)'", report)[1]
+            review = {
+                "version": 1,
+                "comparisonId": comparison_id,
+                "notes": [{"id": row_id, "comment": "Interne Notiz", "checked": True}],
+            }
+            review_file.write_text(json.dumps(review), encoding="utf-8")
+
+            build_report([self.source], output, "Codeplug\\")
+            report = output.read_text(encoding="utf-8")
+            self.assertIn("Passende Prüfvermerk-Datei gefunden", report)
+            self.assertIn("<strong>Vergleich &amp; Prüfung.json</strong>", report)
+            self.assertNotIn("Interne Notiz", report)
+
+            review["comparisonId"] = "anderer Vergleich"
+            review_file.write_text(json.dumps(review), encoding="utf-8")
+            build_report([self.source], output, "Codeplug\\")
+            self.assertNotIn(
+                "Passende Prüfvermerk-Datei gefunden", output.read_text(encoding="utf-8")
+            )
 
     def test_parameters_compare_each_file_and_list_unmatched_keys(self) -> None:
         with TemporaryDirectory() as directory:

@@ -202,7 +202,8 @@ class TableDiffGui:
         )
         for index, file_var in enumerate(self.file_vars, start=1):
             row = index
-            ttk.Label(frame, text=f"Datei {index}").grid(
+            label = "Datei 1" if index == 1 else f"Datei {index} (optional)"
+            ttk.Label(frame, text=label).grid(
                 row=row, column=0, sticky="w", pady=4
             )
             ttk.Entry(frame, textvariable=file_var, style="Compare.TEntry").grid(

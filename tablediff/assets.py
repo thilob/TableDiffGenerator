@@ -219,8 +219,10 @@ td:first-child{font-weight:700;background:#fafafa}
 .parameter-badge.parameter-mismatch{color:#8b1a1a;background:#fee2e2}
 td.parameter-mismatch{outline:2px solid #b42318;outline-offset:-2px}
 .parameter-cell code{white-space:pre-wrap;overflow-wrap:anywhere}
-.review-comment.ui5-input{box-sizing:border-box;width:100%;height:auto;resize:vertical;font-family:inherit}
+.review-fields{display:flex;align-items:center;gap:8px}
+.review-comment.ui5-input{box-sizing:border-box;flex:1;min-width:0;width:0;height:auto;resize:vertical;font-family:inherit}
 .review-cell label,.review-filter-label{display:inline-flex;align-items:center;gap:4px}
+.review-fields label{flex:none;white-space:nowrap}
 #review-toolbar{margin-top:12px}
 #review-status:empty{display:none}
 @media (max-width:700px){
@@ -439,12 +441,45 @@ function setupReviewNotes(){
     const status=document.getElementById('review-status');
     const fileInput=document.getElementById('review-file');
     const reviewFilter=document.getElementById('review-filter');
+    const unsaved=document.getElementById('review-unsaved');
     const rows=new Map();
+    const dirtyRows=new Set();
+    let savedNotes=new Map();
     document.querySelectorAll('[data-review-id]').forEach(function(row){
         rows.set(row.dataset.reviewId, {
             comment:row.querySelector('.review-comment'),
             checked:row.querySelector('.review-checked')
         });
+    });
+    function warnBeforeLeaving(event){
+        event.preventDefault();
+        event.returnValue=true;
+    }
+    function updateWarning(){
+        unsaved.hidden=dirtyRows.size===0;
+        if(unsaved.hidden){
+            window.removeEventListener('beforeunload', warnBeforeLeaving);
+        }else{
+            window.addEventListener('beforeunload', warnBeforeLeaving);
+        }
+    }
+    function markSaved(notes){
+        savedNotes=notes;
+        dirtyRows.clear();
+        updateWarning();
+    }
+    document.querySelector('main').addEventListener('input', function(event){
+        if(!event.target.matches('.review-comment, .review-checked')){return;}
+        const id=event.target.closest('[data-review-id]').dataset.reviewId;
+        const fields=rows.get(id);
+        const saved=savedNotes.get(id);
+        if(fields.comment.value===(saved?.comment ?? '') &&
+            fields.checked.checked===(saved?.checked ?? false)){
+            dirtyRows.delete(id);
+        }else{
+            dirtyRows.add(id);
+        }
+        updateWarning();
     });
     function refreshFilters(){
         document.querySelectorAll('.codeplug-table').forEach(function(table){
@@ -470,6 +505,7 @@ function setupReviewNotes(){
         link.href=url;
         link.download=reviewDownloadName();
         link.click();
+        markSaved(new Map(notes.map(function(note){return [note.id,note];})));
         setTimeout(function(){URL.revokeObjectURL(url);}, 1000);
     });
     document.getElementById('review-import').addEventListener('click', function(){
@@ -514,6 +550,7 @@ function setupReviewNotes(){
             fields.comment.value=note ? note.comment : '';
             fields.checked.checked=note ? note.checked : false;
         });
+        markSaved(notes);
         refreshFilters();
         status.textContent='Prüfvermerke geladen.';
     });

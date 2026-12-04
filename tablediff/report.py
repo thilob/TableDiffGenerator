@@ -113,6 +113,29 @@ def read_parameters(path: Path, max_bytes: int) -> dict[str, str]:
         parameters[key] = value
 
 
+def matching_review_filename(path: Path, comparison_id: str, row_count: int) -> str | None:
+    if not path.is_file():
+        return None
+    max_bytes = 1024 + row_count * (256 * 6 + 256)
+    try:
+        with path.open("rb") as source:
+            data = source.read(max_bytes + 1)
+        if len(data) > max_bytes:
+            return None
+        review = json.loads(data)
+    except (OSError, ValueError, RecursionError):
+        return None
+    if (
+        isinstance(review, dict)
+        and type(review.get("version")) is int
+        and review["version"] == 1
+        and review.get("comparisonId") == comparison_id
+        and isinstance(review.get("notes"), list)
+    ):
+        return path.name
+    return None
+
+
 def build_report_html(
     input_files: list[Path],
     table_marker: str,
@@ -120,6 +143,7 @@ def build_report_html(
     *,
     max_report_chars: int = MAX_REPORT_CHARS,
     parameter_file: Path | None = None,
+    review_file: Path | None = None,
 ) -> str:
     has_parameters = parameter_file is not None
     parameters = (
@@ -142,6 +166,10 @@ def build_report_html(
         len(parsed_file[title].rows)
         for parsed_file in parsed_files
         for title in parsed_file
+    )
+    review_filename = (
+        matching_review_filename(review_file, comparison_id, total_rows)
+        if review_file is not None else None
     )
     report_parts = ReportParts([
         "<!doctype html>",
@@ -204,9 +232,16 @@ def build_report_html(
         f"<div id='review-toolbar' class='ui5-toolbar' data-comparison-id='{comparison_id}'>",
         "<button id='review-export' class='ui5-button' type='button'>Prüfvermerke exportieren</button>",
         "<button id='review-import' class='ui5-button' type='button'>Prüfvermerke importieren</button>",
+        (
+            f"<span>Passende Prüfvermerk-Datei gefunden. Wähle "
+            f"<strong>{html.escape(review_filename)}</strong> beim Import aus.</span>"
+            if review_filename is not None else ""
+        ),
         "<input id='review-file' type='file' accept='.json,application/json' hidden>",
         "</div>",
         "<p id='review-status' role='status'></p>",
+        "<p id='review-unsaved' role='status' hidden>"
+        "Nicht exportierte Prüfvermerke. Bitte vor dem Schließen exportieren.</p>",
         "<div class='ui5-kpis'>",
         f"<div class='ui5-kpi'><span class='ui5-kpi-value'>{len(input_files)}</span><span class='ui5-kpi-label'>Dateien</span></div>",
         f"<div class='ui5-kpi'><span class='ui5-kpi-value'>{len(table_titles)}</span><span class='ui5-kpi-label'>Tabellen</span></div>",
@@ -344,9 +379,11 @@ def build_report(
         )
         limits = replace(DESKTOP_PARSE_LIMITS, max_file_bytes=input_mib * MIB)
     report_chars = desktop_limit("TABLEDIFF_MAX_REPORT_CHARS", MAX_REPORT_CHARS)
+    review_file = output_file.with_suffix(".json")
     report = build_report_html(
         input_files, table_marker, limits, max_report_chars=report_chars,
         parameter_file=parameter_file,
+        review_file=review_file if review_file != output_file else None,
     )
     temporary_path = None
     try:
@@ -425,11 +462,11 @@ def render_row(
     if row_id:
         label = html.escape(key, quote=True)
         cells.append(
-            "<td class='review-cell'>"
-            f"<textarea class='ui5-input review-comment' rows='2' maxlength='256' "
+            "<td class='review-cell'><div class='review-fields'>"
+            f"<textarea class='ui5-input review-comment' rows='1' maxlength='256' "
             f"aria-label='Kommentar zu {label}' placeholder='Kommentar'></textarea>"
             f"<label><input type='checkbox' class='review-checked' "
-            f"aria-label='Geprüft: {label}'> Geprüft</label></td>"
+            f"aria-label='Geprüft: {label}'> Geprüft</label></div></td>"
         )
     else:
         cells.append("<td class='review-cell'></td>")

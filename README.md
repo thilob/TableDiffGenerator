@@ -38,9 +38,18 @@ kombinieren. **Prüfvermerke exportieren** speichert den Bearbeitungsstand als
 JSON-Datei mit demselben Namen wie der geöffnete HTML-Bericht, etwa
 `vergleich.html` und `vergleich.json`. Hat der Bericht im Browser keinen
 HTML-Dateinamen, heißt der Export `pruefvermerke.json`.
+In jeder Zeile stehen das einzeilige Kommentarfeld und das Häkchen **Geprüft**
+nebeneinander. Das Kommentarfeld lässt sich für längere Notizen nach unten
+vergrößern. Bei Änderungen seit dem letzten Export oder Import zeigt der Report
+einen Hinweis. Beim Schließen oder Neuladen kann der Browser zusätzlich seinen
+Standard-Warndialog anzeigen.
+
 **Prüfvermerke importieren** ersetzt die aktuellen Vermerke durch
-den gespeicherten Stand desselben Vergleichs. Vor dem Schließen oder Neuladen
-des Reports müssen Änderungen exportiert werden, um sie später wieder zu laden.
+den gespeicherten Stand desselben Vergleichs.
+Beim lokalen Erstellen per Desktop-GUI oder Kommandozeile wird nach einer
+gleichnamigen JSON-Datei im Ausgabeordner gesucht. Gehört sie zum selben
+Vergleich, nennt der Report die gefundene Datei neben **Prüfvermerke importieren**.
+Wähle sie dort im Dateidialog aus. Die Prüfvermerke bleiben in der JSON-Datei.
 
 ## Projektstruktur
 
@@ -95,7 +104,9 @@ Ohne Kommandozeilenargumente startet die GUI:
 python3 compare_codeplug_html.py
 ```
 
-In der GUI können bis zu vier HTML-Dateien ausgewählt werden. Der Tabellen-Suchbegriff ist mit `Codeplug\` vorbelegt und kann angepasst werden. Die Option **Report nach
+In der GUI können eine bis vier HTML-Dateien ausgewählt werden. Die Felder
+**Datei 2** bis **Datei 4** sind als optional gekennzeichnet.
+Der Tabellen-Suchbegriff ist mit `Codeplug\` vorbelegt und kann angepasst werden. Die Option **Report nach
 dem Erzeugen öffnen** ist standardmäßig aktiv. Unter Windows und Linux
 orientiert sich die GUI beim Start soweit verfügbar an der hellen oder dunklen
 Systemdarstellung.
