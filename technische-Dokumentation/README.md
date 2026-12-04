@@ -4,7 +4,7 @@
 | --- | --- |
 | Anwendungsversion | 1.0.4 |
 | Dokumentationsstand | 4. Dezember 2026 |
-| Dokumentierter Git-Commit | `69ed06e64236998925131de90c27d67570d1f069` |
+| Dokumentierter Git-Commit | `82dc42c4dd40990939ff3a030b3d21680208079e` |
 | Herkunft | Branch `main` |
 | Zielgruppe | Entwicklung, Betrieb und Informationssicherheitsbeauftragte |
 

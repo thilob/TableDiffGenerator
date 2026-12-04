@@ -70,6 +70,20 @@ class DesktopReportTests(TestCase):
         self.assertIn(f">{self.source.name}</span>", report)
         self.assertNotIn(str(self.source), report)
 
+    def test_default_table_limit_accepts_8520_tables_per_file(self) -> None:
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / self.source.name
+            output = Path(directory) / "report.html"
+            table = b"<table><tr><td>Test</td></tr></table>"
+            source.write_bytes(table * 8520)
+
+            build_report([source], output, "Codeplug\\")
+            self.assertTrue(output.is_file())
+            with source.open("ab") as input_file:
+                input_file.write(table)
+            with self.assertRaisesRegex(ParseLimitError, "zu viele Tabellen"):
+                build_report([source], output, "Codeplug\\")
+
     def test_build_offers_matching_review_export_next_to_output(self) -> None:
         with TemporaryDirectory() as directory:
             output = Path(directory) / "Vergleich & Prüfung.html"
