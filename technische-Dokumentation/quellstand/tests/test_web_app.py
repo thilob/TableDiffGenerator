@@ -39,6 +39,28 @@ class WebAppTests(TestCase):
         self.assertEqual(200, response.status_code)
         self.assertIn("4</span><span class='ui5-kpi-label'>Dateien", response.get_data(as_text=True))
 
+    def test_compare_accepts_four_files_at_the_size_limit_with_parameters(self) -> None:
+        source = (PROJECT_ROOT / "testdata" / "tablediff_ui5_a.html").read_bytes()
+        file_size = 24 * 1024 * 1024
+        source = (source + b"\n<!--").ljust(file_size - 3) + b"-->"
+        uploads = [(BytesIO(source), f"input-{index}.html") for index in range(4)]
+
+        response = self.client.post(
+            "/compare",
+            data={
+                "files": uploads,
+                "parameters": (
+                    BytesIO(b"Codeplug\\General/Parameter 01-001,8286\n"),
+                    "parameters.csv",
+                ),
+            },
+        )
+
+        self.assertEqual(200, response.status_code)
+        report = response.get_data(as_text=True)
+        self.assertIn("4</span><span class='ui5-kpi-label'>Dateien", report)
+        self.assertIn("class='parameter-badge parameter-match'", report)
+
     def test_compare_rejects_more_than_four_files(self) -> None:
         uploads = [(BytesIO(b"<html></html>"), f"input-{index}.html") for index in range(5)]
 

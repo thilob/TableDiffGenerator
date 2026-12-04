@@ -6,7 +6,7 @@ Das Tool ist für exportierte Tabellenberichte gedacht, bei denen relevante Tabe
 
 Als Vergleichgrundlage für iTM-Codeplugs ist ein Export als Benutzerbericht aus CPS Plus heraus notwendig (Codeplug in CPS Plus öffnen -> Datei -> Export -> Benutzerbericht Strg+J).
 
-Aktuelle Programmversion: `1.0.3`
+Aktuelle Programmversion: `1.0.4`
 
 ## Funktionen
 
@@ -361,7 +361,7 @@ unsignierter Testbuild. Details stehen in der [Build-Anleitung](BUILD.md#windows
 Neue Releases sollen die Versionsnummer in `tablediff/metadata.py` erhöhen:
 
 ```python
-APP_VERSION = "1.0.3"
+APP_VERSION = "1.0.4"
 ```
 
 Weitere Details stehen in `RELEASE.md`.

@@ -30,7 +30,7 @@ from .metadata import APP_NAME
 MIB = 1024 * 1024
 MAX_REPORT_CHARS = 20 * MIB
 DESKTOP_PARSE_LIMITS = ParseLimits(
-    max_file_bytes=32 * MIB,
+    max_file_bytes=24 * MIB,
     max_tables=1500,
     max_rows_per_table=50000,
     max_cells_per_table=100000,

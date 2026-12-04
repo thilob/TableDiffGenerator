@@ -1,6 +1,6 @@
 # Programmprinzip und Architektur
 
-Der TableDiffGenerator erstellt einen interaktiven HTML-Report aus einer bis vier Codeplug-HTML-Dateien. Er vergleicht Feldwerte je Tabelle und kann sie zusätzlich gegen Sollwerte aus einer Parameter-CSV prüfen. Die Prüfvermerke zur manuellen Kontrolle werden im Browser bearbeitet und separat als JSON gespeichert. Das Programm verarbeitet Dateien und erzeugt Auswertungen. Es schreibt keine Konfiguration auf Funkgeräte.
+Der TableDiffGenerator erstellt einen interaktiven HTML-Report aus einer bis vier Codeplug-HTML-Dateien. Er vergleicht Feldwerte je Tabelle und kann sie zusätzlich gegen Sollwerte aus einer Parameter-CSV prüfen. Die Prüfvermerke zur manuellen Kontrolle werden im Browser bearbeitet und separat als JSON gespeichert. Desktop, CLI und Web erlauben standardmäßig 24 MiB je HTML-Datei und für die optionale Parameter-CSV. Das Weblimit für den gesamten Multipart-Request beträgt 121 MiB. Das Programm verarbeitet Dateien und erzeugt Auswertungen. Es schreibt keine Konfiguration auf Funkgeräte.
 
 ```mermaid
 flowchart LR

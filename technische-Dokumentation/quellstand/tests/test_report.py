@@ -49,6 +49,22 @@ class DesktopReportTests(TestCase):
                 build_report([self.source], output, "Codeplug\\", limits)
             self.assertEqual("Alter Report", output.read_text(encoding="utf-8"))
 
+    def test_default_input_size_limit_accepts_exactly_24_mib(self) -> None:
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / self.source.name
+            output = Path(directory) / "report.html"
+            file_size = 24 * 1024 * 1024
+            contents = self.source.read_bytes() + b"\n<!--"
+            source.write_bytes(contents.ljust(file_size - 3) + b"-->")
+
+            with patch.dict("os.environ", clear=True):
+                build_report([source], output, "Codeplug\\")
+                self.assertTrue(output.is_file())
+                with source.open("ab") as input_file:
+                    input_file.write(b" ")
+                with self.assertRaisesRegex(ParseLimitError, "Eingabedatei ist zu gross"):
+                    build_report([source], output, "Codeplug\\")
+
     def test_report_lists_basename_without_local_path(self) -> None:
         report = build_report_html([self.source], "Codeplug\\")
         self.assertIn(f">{self.source.name}</span>", report)
