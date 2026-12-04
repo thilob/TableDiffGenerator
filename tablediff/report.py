@@ -16,6 +16,7 @@ from tempfile import NamedTemporaryFile
 
 from .assets import REPORT_CSS, REPORT_JS
 from .core import (
+    DEFAULT_MAX_TABLES_PER_FILE,
     ParseLimitError,
     ParseLimits,
     make_anchor,
@@ -31,7 +32,7 @@ MIB = 1024 * 1024
 MAX_REPORT_CHARS = 20 * MIB
 DESKTOP_PARSE_LIMITS = ParseLimits(
     max_file_bytes=24 * MIB,
-    max_tables=1500,
+    max_tables=DEFAULT_MAX_TABLES_PER_FILE,
     max_rows_per_table=50000,
     max_cells_per_table=100000,
     max_cell_chars=4096,

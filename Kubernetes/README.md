@@ -449,10 +449,10 @@ Parameter-CSV mit jeweils bis zu `24 MiB` (`25165824` Bytes). Für den gesamten
 Request einschließlich Multipart-Daten stehen `121 MiB` (`126877696` Bytes)
 zur Verfügung. Der Pod hat standardmäßig `512Mi` RAM und ein `256Mi` großes
 `/tmp`-Volume für die Uploads und ihre Arbeitskopien. Das Parser-Limit beträgt
-`15000` Tabellen pro HTML-Datei. Stimme bei eigenen Werten oder parallelen
+`8520` Tabellen pro HTML-Datei. Stimme bei eigenen Werten oder parallelen
 großen Vergleichen die Upload-, Speicher- und Ressourcenlimits aufeinander ab.
-Für ein Upgrade eines Releases mit eigenen Größenwerten setze die drei
-betreffenden Werte in der verwendeten Values-Datei oder gib sie explizit mit:
+Für ein Upgrade eines Releases mit eigenen Limits setze die betreffenden Werte
+in der verwendeten Values-Datei oder gib sie explizit mit:
 
 ```bash
 IMAGE_TAG="kubernetes-$(git rev-parse --short=12 HEAD)"
@@ -462,6 +462,7 @@ helm upgrade tablediffgenerator Kubernetes/helm/tablediffgenerator \
   --set-string image.tag="$IMAGE_TAG" \
   --set-string container.maxFileSize=25165824 \
   --set-string container.maxUploadSize=126877696 \
+  --set-string container.maxTablesPerFile=8520 \
   --set-string tmp.sizeLimit=256Mi
 ```
 

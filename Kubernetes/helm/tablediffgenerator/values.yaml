@@ -22,7 +22,7 @@ container:
   port: 8080
   maxUploadSize: "126877696"
   maxFileSize: "25165824"
-  maxTablesPerFile: "15000"
+  maxTablesPerFile: "8520"
   maxRowsPerTable: "50000"
   maxCellsPerTable: "100000"
   maxCellChars: "4096"

@@ -67,6 +67,7 @@ und bestehende Build-Skripte erhalten.
 
 Die Desktop-Anwendung und die CLI lesen standardmäßig bis zu 24 MiB pro
 HTML-Eingabedatei und für die optionale Parameter-CSV.
+Pro HTML-Eingabedatei verarbeitet der Parser standardmäßig bis zu 8.520 Tabellen.
 Der Bericht zeigt die Dateinamen der Eingaben ohne lokale Verzeichnispfade.
 Die Anwendung schreibt den Bericht zunächst in eine temporäre Datei und ersetzt
 die Zieldatei erst nach erfolgreichem Schreiben. Eine Eingabedatei kann nicht
@@ -233,8 +234,7 @@ Umgebungsvariablen ändern:
 ```text
 MAX_UPLOAD_SIZE      gesamter Request einschließlich Multipart-Daten, 121 MiB (126877696 Bytes)
 MAX_FILE_SIZE        einzelne HTML-Datei oder Parameter-CSV, 24 MiB (25165824 Bytes)
-MAX_TABLES_PER_FILE  Tabellen pro Datei, Standard und Docker Compose 1500,
-                     Helm 15000
+MAX_TABLES_PER_FILE  Tabellen pro HTML-Datei, 8520
 MAX_ROWS_PER_TABLE   Zeilen pro Tabelle, Standard, Docker Compose und Helm 50000
 MAX_CELLS_PER_TABLE  Zellen pro Tabelle, Standard, Docker Compose und Helm 100000
 MAX_CELL_CHARS       Zeichen pro Tabellenzelle, Standard, Docker Compose und Helm 4096
