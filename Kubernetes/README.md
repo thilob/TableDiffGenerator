@@ -420,6 +420,48 @@ helm upgrade --install tablediffgenerator Kubernetes/helm/tablediffgenerator \
   --set 'imagePullSecrets[0].name=registry-credentials'
 ```
 
+### Interner Rancher-POC mit Traefik
+
+Das Profil `values-rancher-poc.yaml` verwendet den Namespace und Release-Namen
+`tablediffgenerator` im folgenden Installationsbeispiel. Die Weboberfläche ist
+im internen Netz per HTTP ohne Anmeldung erreichbar. Für vertrauliche Uploads
+vorab TLS und Zugriffsschutz einrichten.
+
+**Vor einer Umstellung von Rancher auf Helm** im Projektverzeichnis prüfen:
+
+```bash
+kubectl config current-context
+kubectl get nodes -L kubernetes.io/hostname
+helm list -n tablediffgenerator
+kubectl -n tablediffgenerator get deployment,service,ingress
+```
+
+Existieren bereits gleichnamige Ressourcen außerhalb von Helm, schlägt die
+Erstinstallation wegen des Namenskonflikts fehl. In diesem Fall zuerst die
+bestehende Konfiguration sichern und die Umstellung separat planen. Der
+folgende Befehl gilt für eine freie Installation oder ein bestehendes
+Helm-Release desselben Namens.
+
+```bash
+chart=Kubernetes/helm/tablediffgenerator
+helm upgrade --install tablediffgenerator "$chart" \
+  --namespace tablediffgenerator --create-namespace \
+  -f "$chart/values-rancher-poc.yaml" --wait --timeout 5m
+kubectl -n tablediffgenerator get pods -o wide
+curl -fsS http://tablediff.192.168.213.200.sslip.io/healthz
+```
+
+Die zwei Pods laufen bevorzugt auf getrennten Workern. Ist nur einer der
+beiden Hosts `wn1` und `wn2` verfügbar, dürfen beide Pods dort laufen.
+Pro Pod gelten Limits von 500 mCPU, 512 MiB RAM und 512 MiB für `/tmp`.
+Bei jedem Pod-Start prüft Kubernetes das GHCR-Image `kubernetes-latest`.
+Ein neues Image unter demselben Tag löst allein keinen Rollout aus.
+
+```bash
+kubectl -n tablediffgenerator rollout restart deployment/tablediffgenerator
+kubectl -n tablediffgenerator rollout status deployment/tablediffgenerator
+```
+
 ## Wichtige Chart-Werte
 
 Die wichtigsten Einstellungen stehen in:

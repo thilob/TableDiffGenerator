@@ -1,0 +1,46 @@
+# Private Rancher/K3s POC only. HTTP without authentication.
+replicaCount: 2
+
+image:
+  repository: ghcr.io/thilob/tablediffgenerator-web
+  tag: kubernetes-latest
+  pullPolicy: Always
+
+ingress:
+  enabled: true
+  className: traefik
+  hosts:
+    - host: tablediff.192.168.213.200.sslip.io
+      paths:
+        - path: /
+          pathType: Prefix
+
+# Restrict placement to the two POC workers without depending on Leitweb labels.
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [wn1, wn2]
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: tablediffgenerator
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Allow space for spooled uploads and working copies.
+tmp:
+  sizeLimit: 512Mi
