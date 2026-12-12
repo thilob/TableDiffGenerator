@@ -1,10 +1,10 @@
 # Weitere Builds und Veröffentlichung
 
-Alle Beispiele starten im Projektstamm. Der [lokale Windows-Build](BUILD-WINDOWS.md) beschreibt auch die Erstellung ohne Netzwerkzugriff. Für die Nutzung fertiger Pakete siehe [Installation](INSTALLATION.md).
+Führen Sie die folgenden Befehle im Projektordner aus. Wenn Sie eine Windows-EXE erstellen möchten, finden Sie die einzelnen Schritte einschließlich der Vorbereitung für den Offline-Betrieb in der [Anleitung zum lokalen Windows-Build](BUILD-WINDOWS.md). Für bereits erstellte Pakete folgen Sie der [Installationsanleitung](INSTALLATION.md).
 
 ## Desktop unter Linux und macOS
 
-Auf dem jeweiligen Zielbetriebssystem Python ab 3.10 mit pip, venv und Tcl/Tk bereitstellen. Unter Debian/Ubuntu sind dafür unter anderem `python3-venv` und `python3-tk` erforderlich. Das Shellskript nutzt eine lokale `.venv` und installiert PyInstaller aus den hinterlegten Requirements. Für einen sauberen Build eine frische Quellkopie verwenden.
+Installieren Sie auf dem jeweiligen Zielsystem Python ab Version 3.10 mit pip, venv und Tcl/Tk. Unter Debian und Ubuntu benötigen Sie dafür unter anderem die Pakete `python3-venv` und `python3-tk`. Verwenden Sie eine frische Projektkopie. Das Shellskript richtet bei Bedarf die virtuelle Umgebung `.venv` ein und installiert die im Projekt festgelegte Version von PyInstaller.
 
 ```bash
 python3 -m tkinter
@@ -15,11 +15,11 @@ bash build-pyinstaller.sh
 ./dist/tablediffgenerator
 ```
 
-Das Tk-Testfenster vor dem Build schließen. Version und erzeugten Bericht prüfen. Im letzten Schritt die GUI testen. Unter Linux zusätzlich die älteste vorgesehene Zielplattform prüfen. Bei fehlender grafischer Sitzung ist nur der CLI-Test möglich.
+Schließen Sie das Tk-Testfenster, bevor Sie das Build-Skript ausführen. Prüfen Sie anschließend die Versionsausgabe und den erzeugten Bericht. Der letzte Befehl startet die grafische Oberfläche. Auf einem System ohne grafische Sitzung können Sie die Kommandozeilenfunktionen prüfen. Unter Linux empfiehlt sich ein zusätzlicher Test auf der ältesten Distribution, die Sie unterstützen möchten.
 
 ## Webportal und Container
 
-Für einen lokalen Funktionstest des Webportals ohne Container eine separate Python-Umgebung verwenden. Unter Windows heißen die Interpreterpfade `python` und `.venv\Scripts\python.exe`.
+Für einen lokalen Funktionstest des Webportals ohne Container richten Sie eine eigene Python-Umgebung ein. Unter Windows ersetzen Sie in den folgenden Befehlen `python3` durch `python` und `.venv/bin/python` durch `.venv\Scripts\python.exe`.
 
 ```bash
 python3 -m venv .venv
@@ -28,7 +28,7 @@ python3 -m venv .venv
 .venv/bin/python Docker/web_app.py
 ```
 
-Das Entwicklungsportal ist unter `http://127.0.0.1:8080/` erreichbar. Nach dem Test mit Strg+C beenden. Im Container startet Gunicorn die Flask-Anwendung.
+Das Entwicklungsportal erreichen Sie unter `http://127.0.0.1:8080/`. Beenden Sie den Server nach dem Test mit Strg+C. Im Container übernimmt Gunicorn den Start der Flask-Anwendung.
 
 ### Image lokal erstellen
 
@@ -37,9 +37,11 @@ docker build -f Docker/Dockerfile -t tablediffgenerator-web:local .
 docker run --rm -p 127.0.0.1:8080:8080 tablediffgenerator-web:local
 ```
 
-Alternativ baut und startet `docker compose -f Docker/docker-compose.yaml up -d --build` den Dienst. Die mitgelieferte Datei veröffentlicht Port 8080 auf dem Host. Für den Einzelplatz die Bindung gemäß [Docker-Installation](INSTALLATION.md#docker) beschränken. Status prüfen und den Dienst mit `docker compose -f Docker/docker-compose.yaml down` entfernen.
+Alternativ können Sie das Image mit `docker compose -f Docker/docker-compose.yaml up -d --build` erstellen und den Dienst gleichzeitig starten. Die mitgelieferte Konfiguration gibt Port 8080 auf dem Host frei. Beschränken Sie den Zugriff bei einem Einzelplatztest wie in der [Docker-Installation](INSTALLATION.md#docker) beschrieben. Prüfen Sie den Status des Dienstes. Mit `docker compose -f Docker/docker-compose.yaml down` können Sie ihn anschließend entfernen.
 
-Für Rancher Desktop mit containerd kann `nerdctl -n k8s.io build -f Docker/Dockerfile -t tablediffgenerator-web:local .` den lokalen Knoten versorgen. Bei mehreren Knoten das Image über eine erreichbare Registry bereitstellen. Nach dem Push den Digest protokollieren und Repository und Tag im Chart setzen. Ein Helm-Chart lässt sich vor der Installation lokal prüfen.
+Wenn Sie Rancher Desktop mit containerd verwenden, können Sie das Image mit `nerdctl -n k8s.io build -f Docker/Dockerfile -t tablediffgenerator-web:local .` für den lokalen Knoten erstellen. Für einen Cluster mit mehreren Knoten stellen Sie das Image in einer Registry bereit, auf die alle Knoten zugreifen können. Halten Sie nach dem Hochladen den Digest fest und tragen Sie das Repository und den Tag im Helm-Chart ein.
+
+Mit den folgenden Befehlen prüfen Sie das Chart vor der Installation und sehen, welche Kubernetes-Ressourcen Helm mit den angegebenen Werten erzeugen würde.
 
 ```bash
 helm lint Kubernetes/helm/tablediffgenerator
@@ -48,17 +50,17 @@ helm template tablediffgenerator Kubernetes/helm/tablediffgenerator -f Kubernete
 
 ## Desktop-Release über GitHub Actions
 
-1. Geprüften Commit auswählen. Für eine neue Version `APP_VERSION` in `tablediff/metadata.py` festlegen und Versionsangaben in Workflow, Dokumentation und zugehörigem Chart abgleichen.
-2. [Build Release Assets](../.github/workflows/build-release-assets.yml) manuell mit der Versionsnummer ohne `v` starten. `platform: windows` erzeugt die Windows-EXE und das Quell-ZIP. `all` erstellt zusätzlich Linux- und macOS-Pakete.
-3. Die Jobs für Linux und Windows prüfen Versionsausgabe, Berichtserzeugung und Reporttests. Der macOS-Job prüft die Versionsausgabe. Die GUI und die Zielsysteme separat abnehmen.
-4. Unter **Artifacts** die gewünschten Archive und zugehörigen SHA-256-Dateien herunterladen. Windows liefert `tablediffgenerator-windows-v<VERSION>.zip`, Linux und macOS jeweils `tablediffgenerator-<plattform>-v<VERSION>.tar.gz`. Die Desktop-Pakete enthalten README, Lizenz, technische Dokumentation, `source.tar.gz` sowie `third-party/CONTENTS.txt` und Lizenzhinweise. Das separate `tablediffgenerator-source-v<VERSION>.zip` enthält den Quellcode für den lokalen Build.
-5. Paketinhalt, Quellzuordnung und Freigabe nach [IT-Sicherheit](IT-SICHERHEIT.md) prüfen. Für eine genehmigte Veröffentlichung Tag (Schema `v1.0.4`) und Release separat am geprüften Commit anlegen. Quellen und Binärpakete gemeinsam archivieren.
+1. Legen Sie für eine neue Version `APP_VERSION` in `tablediff/metadata.py` fest. Gleichen Sie die Versionsangaben im Workflow, in der Dokumentation und im zugehörigen Chart ab. Wählen Sie anschließend den geprüften Commit für die Veröffentlichung aus.
+2. Starten Sie den Workflow [Build Release Assets](../.github/workflows/build-release-assets.yml) manuell und geben Sie die Versionsnummer ohne vorangestelltes `v` ein. Mit `platform: windows` erhalten Sie die Windows-EXE und das Quellarchiv. Mit `all` erstellen Sie zusätzlich die Pakete für Linux und macOS.
+3. Die Jobs für Linux und Windows prüfen die Versionsausgabe und die Berichtserstellung und führen die Reporttests aus. Der macOS-Job prüft die Versionsausgabe. Testen Sie die grafische Oberfläche zusätzlich auf den vorgesehenen Zielsystemen.
+4. Laden Sie unter **Artifacts** die gewünschten Archive und die zugehörigen SHA-256-Dateien herunter. Das Windows-Paket trägt den Namen `tablediffgenerator-windows-v<VERSION>.zip`. Für Linux und macOS lautet das Namensschema `tablediffgenerator-<plattform>-v<VERSION>.tar.gz`. Die Desktop-Pakete enthalten die README, die Lizenz, die technische Dokumentation, `source.tar.gz` sowie `third-party/CONTENTS.txt` und die Lizenzhinweise. Das separate Archiv `tablediffgenerator-source-v<VERSION>.zip` enthält den Quellcode für den lokalen Build.
+5. Prüfen Sie den Paketinhalt und die Zuordnung zum Quellcode anhand der [Freigabekriterien](IT-SICHERHEIT.md). Legen Sie nach der Freigabe den Git-Tag (z. B. `v1.0.4`) und das Release für den geprüften Commit separat an. Archivieren Sie die Quellen und Binärpakete gemeinsam.
 
-Bei Änderungen an der Windows-Paketierung die [Quellen der Drittanbieterhinweise](../release_tools/windows-notices/ORIGINS.md) mit den verwendeten Build-Komponenten abgleichen.
+Wenn Sie die Windows-Paketierung ändern, gleichen Sie die [Quellen der Drittanbieterhinweise](../release_tools/windows-notices/ORIGINS.md) mit den tatsächlich verwendeten Komponenten ab.
 
 ## Container über GitHub Packages
 
-Der [Container-Workflow](../.github/workflows/publish-container-package.yml) veröffentlicht bei relevanten Änderungen auf `main` oder `Kubernetes` nach `ghcr.io/thilob/tablediffgenerator-web`. Pfadfilter umfassen den Workflow, `Docker/`, `Kubernetes/`, beide Python-Starter und `tablediff/`.
+Der [Container-Workflow](../.github/workflows/publish-container-package.yml) veröffentlicht das Image unter `ghcr.io/thilob/tablediffgenerator-web`. Er startet bei Änderungen auf den Branches `main` und `Kubernetes`, sofern sie den Workflow selbst, die Verzeichnisse `Docker/`, `Kubernetes/` oder `tablediff/` oder eine der beiden Python-Startdateien betreffen.
 
-- Beide Branches erzeugen `kubernetes-latest` und `kubernetes-<erste zwölf Zeichen des Commit-Hashes>`. Auf `main` kommt `latest` hinzu.
-- Ein manueller Lauf erlaubt einen zusätzlichen `image_tag`. Für die Veröffentlichung den geprüften Versionsstand und das tatsächlich verteilte Image anhand des Digests zuordnen.
+- Auf beiden Branches vergibt der Workflow die Tags `kubernetes-latest` und `kubernetes-<erste zwölf Zeichen des Commit-Hashes>`. Auf `main` erhält das Image zusätzlich den Tag `latest`.
+- Bei einem manuellen Start können Sie über `image_tag` einen weiteren Tag angeben. Dokumentieren Sie für die Veröffentlichung anhand des Digests, welches Image zum geprüften Versionsstand gehört.

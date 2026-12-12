@@ -2,7 +2,7 @@
 
 ## Vom Benutzerbericht zum Vergleich
 
-Ein Beispiel aus den mitgelieferten Testdaten macht den Ablauf nachvollziehbar. Aus dem Projektordner in PowerShell ausführen und anschließend `vergleich.html` im Browser öffnen.
+Anhand der mitgelieferten Beispieldateien lässt sich nachvollziehen, wie die Anwendung aus zwei Benutzerberichten und einer Sollwertdatei einen Vergleich erstellt. Führen Sie dazu den folgenden Befehl in PowerShell im Projektordner aus und öffnen Sie anschließend `vergleich.html` im Browser.
 
 ```powershell
 python tablediffgenerator.py testdata/tablediff_ui5_a.html testdata/tablediff_ui5_b.html --parameters testdata/parameters.csv -o vergleich.html
@@ -10,7 +10,7 @@ python tablediffgenerator.py testdata/tablediff_ui5_a.html testdata/tablediff_ui
 
 ### Warum erscheint eine Zeile als Abweichung?
 
-1. [cli.py](../tablediff/cli.py) liest in `main` die beiden Dateipfade, den CSV-Pfad und das Ausgabeziel. Beim Start ohne Argumente übernimmt [gui.py](../tablediff/gui.py) mit `run_gui`. Der Klick auf die Vergleichsschaltfläche ruft `TableDiffGui._run_compare` auf. Beide Wege führen zu `build_report`.
+1. Die Funktion `main` in [cli.py](../tablediff/cli.py) liest die Pfade der beiden HTML-Dateien, der CSV-Datei und des Ausgabeziels aus den Kommandozeilenargumenten. Wenn Sie die Anwendung ohne Argumente starten, öffnet `run_gui` in [gui.py](../tablediff/gui.py) die grafische Oberfläche. Dort löst die Schaltfläche für den Vergleich den Aufruf von `TableDiffGui._run_compare` aus. Beide Wege führen zu `build_report`.
 2. [core.py](../tablediff/core.py) erkennt in `parse_codeplug_tables` die Überschrift `Codeplug\General` am Suchbegriff `Codeplug\`. `extract_key_value_rows` liest in der folgenden Tabelle den Schlüssel `Parameter 01-002` aus Spalte zwei und den Wert aus Spalte drei.
 3. [report.py](../tablediff/report.py) führt in `build_report_html` beide Quellen nach Tabelle und Feld zusammen. Die Zeile enthält `Open 22` und `B-01-002-G491AK`. `row_status` in `core.py` ergibt `different`, weil beide Werte vorhanden sind und voneinander abweichen.
 4. `read_parameters` liest aus [parameters.csv](../testdata/parameters.csv) für `Codeplug\General/Parameter 01-002` den Sollwert `Open 22`. `render_row` markiert die zweite Zelle. Die beiden Quelldateien werden auch ohne CSV miteinander verglichen.
@@ -23,9 +23,9 @@ python tablediffgenerator.py testdata/tablediff_ui5_a.html testdata/tablediff_ui
 | Eine Tabelle fehlt | `TableParser` und `parse_codeplug_tables` in `core.py`. Steht die Kennung in einer eigenen Tabelle unmittelbar vor den Daten? |
 | Ein Feld fehlt | `extract_key_value_rows` in `core.py`. Hat die Zeile mindestens drei Spalten und einen gültigen Schlüssel? |
 | Die Sollwertprüfung fehlt | `read_parameters` und `render_row` in `report.py`. Stimmen Tabellenname, Schrägstrich und Feldname genau? |
-| Ausgabe lässt sich nicht speichern | `build_report` in `report.py` prüft Pfade und schreibt im Zielverzeichnis. Die GUI legt fehlende Zielordner an. Für die CLI den Ordner vorher anlegen. |
-| Prüfvermerk lässt sich nicht laden | `review_id` in `report.py` und `setupReviewNotes` in `assets.py`. Reihenfolge der Quellen, Vergleichs-ID und Zeilen-IDs prüfen. |
-| Nur der Webvergleich schlägt fehl | `compare` in [web_app.py](../Docker/web_app.py) und die [Uploadgrenzen](INSTALLATION.md) prüfen. |
+| Der Bericht lässt sich nicht speichern. | `build_report` in `report.py` prüft die Pfade und schreibt die Datei im Zielverzeichnis. Die grafische Oberfläche legt fehlende Zielordner an. Wenn Sie die Kommandozeile verwenden, legen Sie den Ordner vorab an. |
+| Ein Prüfvermerk lässt sich nicht laden. | Prüfen Sie die Reihenfolge der Quellen sowie die Vergleichs- und Zeilen-IDs. Maßgeblich sind `review_id` in `report.py` und `setupReviewNotes` in `assets.py`. |
+| Der Vergleich schlägt nur im Webportal fehl. | Prüfen Sie die Funktion `compare` in [web_app.py](../Docker/web_app.py) und die [Uploadgrenzen](INSTALLATION.md). |
 
 ## Datenfluss
 
@@ -45,19 +45,19 @@ flowchart LR
 
 ## Verarbeitungsablauf
 
-1. **Eingabe entgegennehmen.** [Der Starter](../tablediffgenerator.py) ruft `cli.main` auf. Ohne Argumente startet Tkinter. Mit Argumenten prüft die CLI die Eingabepfade und ruft `build_report` auf. Das Webformular sendet Multipart-Daten an `POST /compare`. Flask prüft Anzahl, Erweiterung und Marker, legt pro Anfrage ein temporäres Verzeichnis an und ruft `build_report_html` auf. Das Webportal nimmt die Parameter-CSV separat entgegen.
+1. **Eingaben entgegennehmen.** [Die Startdatei](../tablediffgenerator.py) ruft `cli.main` auf. Ohne Argumente öffnet sich die grafische Oberfläche. Bei einem Vergleich über die Kommandozeile prüft die Anwendung zunächst die Eingabepfade und ruft anschließend `build_report` auf. Das Webformular übermittelt die Dateien als Multipart-Daten an `POST /compare`. Die optionale CSV-Datei erhält ein eigenes Formularfeld. Flask prüft die Anzahl der Dateien, ihre Erweiterungen und die Tabellenkennung, legt für jede Anfrage ein temporäres Verzeichnis an und ruft `build_report_html` auf.
 2. **HTML lesen und in Tabellen umsetzen.** [core.py](../tablediff/core.py) liest Eingaben unter konfigurierten Grenzen und probiert UTF-8 mit BOM-Unterstützung, UTF-16, CP1252 und Latin-1. Der Standardbibliotheksparser extrahiert Text aus Tabellen. Enthält der normalisierte Text einer Tabelle den Suchbegriff, gilt er als Tabellenname. Die unmittelbar folgende Tabelle liefert Wertebezeichnungen aus der zweiten und Werte aus der dritten Spalte. Leere Bezeichnungen und die Kopfbezeichnung `Field` werden ausgelassen. Die Normalisierung fasst Leerraum zusammen. Wiederholte Tabellennamen oder Wertebezeichnungen innerhalb derselben Datei werden durch den später gelesenen Eintrag ersetzt.
-3. **Vergleich ausrichten.** [report.py](../tablediff/report.py) bildet geordnete Vereinigungen der Tabellennamen und Werteschlüssel. Jede Zeile enthält einen Wert pro Quelle. `None` bedeutet fehlend. Eine leere Zeichenfolge bedeutet vorhandener leerer Wert. Der Status ist `missing`, sobald ein Eintrag fehlt, `same` bei vollständiger Übereinstimmung und sonst `different`. **Diff** umfasst `missing` und `different`. Die Farbklasse einer einzelnen Zelle kann zusätzlich den eindeutigen Mehrheitswert markieren.
+3. **Werte einander zuordnen.** [report.py](../tablediff/report.py) führt die Tabellennamen und Feldbezeichnungen aller Quellen in der Reihenfolge ihres ersten Auftretens zusammen. Jede Zeile enthält einen Wert je Quelle. `None` kennzeichnet ein fehlendes Feld, eine leere Zeichenfolge ein vorhandenes Feld ohne Inhalt. Fehlt mindestens ein Eintrag, erhält die Zeile den Status `missing`. Stimmen alle Werte überein, lautet der Status `same`, andernfalls `different`. Der Filter **Diff** umfasst `missing` und `different`. Kommt ein Wert häufiger vor als jeder andere, kann die Anwendung ihn innerhalb der Zeile farblich hervorheben.
 4. **Parameter prüfen.** Die Datei verwendet UTF-8 mit optionaler BOM und zwei kommagetrennte Spalten ohne Kopfzeile. Der Schlüssel ist `Tabellenname/Wertebezeichnung`. Die Zuordnung vergleicht den vollständigen zusammengesetzten Schlüssel mit der CSV. Der Sollwert bleibt unverändert und wird exakt mit den normalisierten HTML-Werten verglichen. Grün setzt Gleichheit in allen Quellen voraus. Rot bezeichnet Abweichungen und fehlende Werte. Doppelte CSV-Schlüssel und fehlerhafte Datensätze führen zu einer Fehlermeldung. Schlüssel ohne Treffer werden im Report aufgeführt.
-5. **Report ausgeben.** Python erzeugt HTML und bettet [CSS und JavaScript](../tablediff/assets.py) direkt ein. Externe Eingabewerte werden für ihren HTML-Kontext maskiert. `ReportParts` begrenzt die Zeichenanzahl des erzeugten Dokuments. Lokal entsteht zunächst eine temporäre Datei im Zielverzeichnis, die anschließend atomar an den Zielpfad verschoben wird. Der Webpfad liefert den Report in der Antwort und räumt das temporäre Uploadverzeichnis bei regulärem Verlassen des Verarbeitungskontexts auf.
-6. **Report bedienen.** JavaScript filtert anhand der erzeugten Zeilenattribute. Vergleichsstatus werden innerhalb ihrer Gruppe per Oder verknüpft. Parameterfilter und Prüfstatus schränken die Ergebnismenge zusätzlich ein. Der PDF-Export nutzt die Browser-Druckfunktion. Der CSV-Export erzeugt eine semikolongetrennte Datei, deren Inhalt dem gewählten Exportfilter folgt. Die Reportdatei benötigt für diese Aktionen keine Anwendungs-API.
+5. **Bericht ausgeben.** Python erzeugt das HTML-Dokument und bettet [CSS und JavaScript](../tablediff/assets.py) direkt ein. Die Anwendung maskiert externe Werte für den jeweiligen HTML-Kontext. `ReportParts` begrenzt die Länge des Dokuments. Bei der lokalen Ausgabe schreibt das Programm den Bericht zunächst in eine temporäre Datei im Zielordner. Erst nach erfolgreichem Schreiben ersetzt es die Zieldatei in einem einzigen Dateisystemvorgang. Im Webbetrieb liefert Flask den fertigen Bericht als Antwort aus. Beim regulären Abschluss der Verarbeitung wird das temporäre Uploadverzeichnis entfernt.
+6. **Bericht bedienen.** Das eingebettete JavaScript wertet die Merkmale jeder Zeile aus. Eine Zeile bleibt sichtbar, wenn sie mindestens einem der ausgewählten Vergleichsstatus entspricht. Der Parameterfilter und der Prüfstatus können die Auswahl weiter einschränken. Der PDF-Export nutzt die Druckfunktion des Browsers. Beim CSV-Export erstellt der Browser anhand der gewählten Exportfilter eine Datei mit Semikolon als Trennzeichen. Diese Funktionen stehen auch offline zur Verfügung.
 
 ## Vergleichs-ID und Prüfvermerke
 
 - Die Vergleichs-ID ist ein SHA-256-Hash über die deterministisch serialisierten, geparsten Tabellen in Eingabereihenfolge. Dateinamen und Parameter-CSV gehen nicht in diese ID ein. Die Zeilen-ID entsteht aus Tabellenname und Wertebezeichnung. Eine Änderung der Dateireihenfolge oder der geparsten Werte kann frühere Prüfvermerke inkompatibel machen.
 - Eine exportierte JSON-Datei enthält `version`, `comparisonId` und `notes`. Eine Notiz umfasst `id`, `comment` und `checked`. Der Browser prüft Dateigröße, Formatversion, Vergleichs-ID, gültige und eindeutige Zeilen-IDs, Kommentarlänge und booleschen Prüfstatus. Der Import ersetzt den aktuellen Bearbeitungsstand.
 - Bei der lokalen Erstellung prüft Python eine gleichnamige JSON-Datei neben dem Report auf Format und Vergleichs-ID. Gegebenenfalls nennt der Report die Datei beim Import. Die Auswahl erfolgt im Dateidialog, und der Browser prüft die einzelnen Vermerke beim Laden.
-- Änderungen an Kommentaren und Häkchen liegen zunächst im DOM. JavaScript überwacht Abweichungen vom zuletzt importierten oder exportierten Stand. Der Downloadstart setzt diesen Referenzstand. Ob die Datei anschließend erfolgreich am gewünschten Ziel gespeichert wurde, kann der Report nicht feststellen.
+- Der Browser hält Änderungen an Kommentaren und Prüfmarkierungen zunächst im geöffneten Bericht fest. JavaScript vergleicht den aktuellen Bearbeitungsstand mit dem letzten Import oder Export. Sobald der Download beginnt, gilt der exportierte Stand als neuer Bezugspunkt. Ob die Datei tatsächlich am gewünschten Ort gespeichert wurde, kann der Bericht nicht feststellen.
 
 ## Betriebsmodi und Schnittstellen
 
@@ -72,7 +72,7 @@ Die Anwendung nutzt im Dateivergleich keine Datenbank. Im Webbetrieb entstehen t
 
 ## Quellcodeverzeichnis
 
-Die Links öffnen die gepflegten Dateien im Projekt. Wer ein Desktop-Release verwendet, entpackt `source.tar.gz` und öffnet dieses Kapitel aus dem entpackten Projektordner.
+Die folgenden Links führen zu den jeweiligen Dateien im Projekt. Wenn Sie ein Desktop-Release verwenden, entpacken Sie zunächst `source.tar.gz` und öffnen Sie dieses Kapitel im entpackten Projektordner.
 
 ### Laufzeit
 
@@ -85,7 +85,7 @@ Die Links öffnen die gepflegten Dateien im Projekt. Wer ein Desktop-Release ver
 | [tablediff/cli.py](../tablediff/cli.py) | Argumente, Dateiprüfung, Start der GUI oder Aufruf von `build_report`. |
 | [tablediff/gui.py](../tablediff/gui.py) | Tkinter-Oberfläche, Dateiauswahl, Aufruf der Report-API und Browseröffnung. |
 | [tablediff/core.py](../tablediff/core.py) | Parser, Datenmodelle, Limits, Schlüsselvereinigung und Vergleichsregeln. |
-| [tablediff/report.py](../tablediff/report.py) | Report-Orchestrierung, Parameter-CSV, Prüfvermerk-Zuordnung, Rendering und lokale Ausgabe. |
+| [tablediff/report.py](../tablediff/report.py) | Führt die Vergleichsdaten zusammen, liest die Sollwerte ein, ordnet Prüfvermerke zu und erstellt den HTML-Bericht. |
 | [tablediff/assets.py](../tablediff/assets.py) | Eingebettetes CSS und JavaScript für Filter, Prüfvermerke und Exporte. |
 | [tablediff/web_limits.py](../tablediff/web_limits.py) | Web-Standardgrenzen für den HTML-Parser. |
 | [Docker/web_app.py](../Docker/web_app.py) | Flask-Routen, Uploadverarbeitung, Basic-Auth, Fehlerantworten und HTTP-Header. Bindet den Hash des Report-Skripts in die CSP ein. |

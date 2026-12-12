@@ -2,11 +2,11 @@
 
 | Einsatz | Benötigt | Verarbeitung |
 | --- | --- | --- |
-| [Windows](#windows) | x64-Rechner und Browser | Dateien bleiben im gewählten lokalen Arbeitsablauf. |
+| [Windows](#windows) | x64-Rechner und Browser | Die Anwendung verarbeitet die Dateien auf Ihrem Rechner. |
 | [Docker](#docker) | Docker mit Compose und Linux-Containern | Ein Webdienst nimmt Uploads an. |
 | [Kubernetes](#kubernetes) | Cluster, kubectl und Helm | Das Webportal läuft hinter einem Cluster-Service. |
 
-Die Befehle mit Projektpfaden beginnen im entpackten Quellverzeichnis. Bei einem Desktop-Release enthält `source.tar.gz` dieses Verzeichnis. Verwende für den ersten Test die Beispieldateien unter `testdata/`. Vor dem Einsatz mit Betriebsdaten die [Freigabekriterien](IT-SICHERHEIT.md) prüfen.
+Führen Sie die Befehle mit relativen Pfaden im entpackten Projektordner aus. Bei einem Desktop-Release finden Sie diesen Ordner im Archiv `source.tar.gz`. Für einen ersten Vergleich stehen Ihnen unter `testdata/` Beispieldateien zur Verfügung. Bevor Sie mit betrieblichen Daten arbeiten, prüfen Sie bitte die [Freigabekriterien](IT-SICHERHEIT.md).
 
 ## Windows
 
@@ -14,35 +14,37 @@ Die Befehle mit Projektpfaden beginnen im entpackten Quellverzeichnis. Bei einem
 
 | Was liegt vor? | Vorgehen |
 | --- | --- |
-| Eine selbst gebaute EXE | Im Projektordner `dist\tablediffgenerator.exe` doppelt anklicken. Die Datei enthält Python und die Tk-Oberfläche. |
-| Ein Windows-ZIP mit EXE | Falls eine Prüfsumme mitgeliefert wurde, `Get-FileHash .\tablediffgenerator-windows-v1.0.4.zip -Algorithm SHA256` mit dem erwarteten Wert vergleichen. Den Dateinamen an die Version anpassen. ZIP entpacken und `tablediffgenerator.exe` starten. |
-| Der Quellcode | Mit Python ab 3.10 und Tcl/Tk im Projektverzeichnis `python tablediffgenerator.py` aufrufen. Für GUI und CLI sind keine zusätzlichen pip-Pakete nötig. Die [lokale Build-Anleitung](BUILD-WINDOWS.md) zeigt den Weg zur eigenen EXE. |
+| Selbst erstellte EXE | Öffnen Sie im Projektordner das Verzeichnis `dist` und starten Sie `tablediffgenerator.exe` per Doppelklick. Die Datei enthält Python und die grafische Oberfläche. |
+| Windows-Paket im ZIP-Format | Sofern eine Prüfsumme vorliegt, vergleichen Sie diese mit der Ausgabe von `Get-FileHash .\tablediffgenerator-windows-v1.0.4.zip -Algorithm SHA256`. Passen Sie den Dateinamen an Ihre Version an. Entpacken Sie anschließend das Archiv und starten Sie `tablediffgenerator.exe`. |
+| Quellcode | Führen Sie im Projektordner `python tablediffgenerator.py` aus. Sie benötigen Python ab Version 3.10 mit Tcl/Tk. Die grafische Oberfläche und die Kommandozeile kommen ohne zusätzliche pip-Pakete aus. Wie Sie eine eigene EXE erstellen, beschreibt die [lokale Build-Anleitung](BUILD-WINDOWS.md). |
 
-Falls Windows eine fehlende Visual-C++-Laufzeit meldet, die [x64-Runtime von Microsoft](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/) über die IT bereitstellen.
+Sollte Windows eine fehlende Visual-C++-Laufzeit melden, wenden Sie sich bitte an Ihre IT-Abteilung. Sie kann die [x64-Laufzeit von Microsoft](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/) bereitstellen.
 
 ### Ersten Bericht erzeugen
 
-1. In der GUI `testdata\tablediff_ui5_a.html` und `testdata\tablediff_ui5_b.html` auswählen. Für einen eigenen Vergleich einen bis vier HTML-Benutzerberichte aus CPS Plus verwenden.
-2. Die Kennung `Codeplug\` für die Beispiele übernehmen. Optional `testdata\parameters.csv` als Sollwerte laden.
-3. Einen beschreibbaren Ausgabepfad wie `vergleich.html` wählen und den Vergleich starten. Standardmäßig öffnet sich die Datei im Browser.
-4. Unter `Codeplug\General` nach `Parameter 01-002` suchen. Die zweite Datei weicht vom Sollwert ab. **Diff** zeigt alle abweichenden und fehlenden Werte. Bei leeren Tabellen die [Zuordnung im Parser](ARCHITEKTUR.md) prüfen.
+1. Wählen Sie in der grafischen Oberfläche `testdata\tablediff_ui5_a.html` und `testdata\tablediff_ui5_b.html` aus. Für eigene Vergleiche können Sie bis zu vier HTML-Benutzerberichte aus CPS Plus verwenden.
+2. Behalten Sie für die Beispieldateien die Kennung `Codeplug\` bei. Wenn Sie auch die Sollwerte prüfen möchten, wählen Sie zusätzlich `testdata\parameters.csv` aus.
+3. Geben Sie einen Dateinamen für den Bericht an, etwa `vergleich.html`. Wählen Sie einen Ordner, in dem Sie Dateien speichern dürfen, und starten Sie den Vergleich. Standardmäßig öffnet sich der fertige Bericht im Browser.
+4. Suchen Sie in der Tabelle `Codeplug\General` nach `Parameter 01-002`. Der Wert der zweiten Datei weicht von der Vorgabe ab. Mit **Diff** können Sie die Ansicht auf abweichende und fehlende Werte beschränken. Falls eine Tabelle leer bleibt, prüfen Sie die [Zuordnung im Parser](ARCHITEKTUR.md).
 
 ### Vergleich per PowerShell
 
-Aus dem Projektverzeichnis mit der lokal gebauten EXE ausführen.
+Wenn Sie die EXE lokal erstellt haben, können Sie denselben Vergleich direkt aus dem Projektordner aufrufen.
 
 ```powershell
 .\dist\tablediffgenerator.exe testdata\tablediff_ui5_a.html testdata\tablediff_ui5_b.html --parameters testdata\parameters.csv -o vergleich.html
 Invoke-Item .\vergleich.html
 ```
 
-Mit `-m` oder `--table-marker` lässt sich eine andere Tabellenkennung angeben. Ohne `-o` schreibt die CLI `codeplug_vergleich.html` in den aktuellen Ordner. Der Zielordner muss existieren. Für einen Vergleich ohne Sollwerte den Schalter `--parameters` und den CSV-Pfad weglassen.
+Mit `-m` oder `--table-marker` können Sie eine andere Tabellenkennung festlegen. Fehlt die Option `-o`, speichert das Programm den Bericht unter dem Namen `codeplug_vergleich.html` im aktuellen Ordner. Achten Sie darauf, dass der Zielordner bereits existiert. Für einen Vergleich ohne Sollwerte lassen Sie `--parameters` und den zugehörigen Dateipfad weg.
 
-Für ein Update die neue Version separat prüfen und danach die Verknüpfung umstellen. Zur Deinstallation die Programmdateien entfernen. Eigene Berichte und Prüfvermerke nach den geltenden Ablageregeln behandeln.
+Prüfen Sie eine neue Version zunächst in einem separaten Ordner, bevor Sie die Verknüpfung auf die neue EXE umstellen. Zur Deinstallation genügt es, die Programmdateien zu entfernen. Für die Aufbewahrung Ihrer Berichte und Prüfvermerke gelten die jeweiligen betrieblichen Vorgaben.
 
 ## Docker
 
-Die [Compose-Datei für GHCR](../Docker/docker-compose.ghcr.yaml) lädt das veröffentlichte Image. Für einen privaten Registry-Zugang zuerst `docker login ghcr.io` mit Leserecht für das Paket verwenden. Die Vorlage veröffentlicht Port 8080 auf dem Host. Für einen reinen Einzelplatztest die Portangabe vor dem Start auf `"127.0.0.1:8080:8080"` begrenzen. Für Netzwerkzugriffe TLS, Zugriffsschutz und Backend-Abschirmung einrichten. [Docker-Portfreigaben](https://docs.docker.com/engine/network/port-publishing/)
+Die [Compose-Datei für GHCR](../Docker/docker-compose.ghcr.yaml) lädt das veröffentlichte Image aus der GitHub Container Registry. Falls der Zugriff eine Anmeldung erfordert, melden Sie sich mit `docker login ghcr.io` über ein Konto mit Leseberechtigung für das Paket an.
+
+Die Vorlage gibt Port 8080 auf dem Host frei. Wenn Sie das Portal ausschließlich auf Ihrem Rechner testen möchten, ändern Sie die Portangabe vor dem Start auf `"127.0.0.1:8080:8080"`. Für den Netzwerkbetrieb richten Sie TLS und eine Zugriffskontrolle ein und beschränken den direkten Zugriff auf das Backend. [Hinweise zu Docker-Portfreigaben](https://docs.docker.com/engine/network/port-publishing/)
 
 ```bash
 docker compose -f Docker/docker-compose.ghcr.yaml config
@@ -50,13 +52,15 @@ docker compose -f Docker/docker-compose.ghcr.yaml up -d
 docker compose -f Docker/docker-compose.ghcr.yaml ps
 ```
 
-[Status](http://127.0.0.1:8080/healthz) muss `status` mit Wert `ok` und die erwartete Version melden. Im [Webportal](http://127.0.0.1:8080/) beide Beispieldateien hochladen und den Bericht prüfen. Bei Problemen `docker compose -f Docker/docker-compose.ghcr.yaml logs tablediff-web` auswerten.
+Rufen Sie die [Statusseite](http://127.0.0.1:8080/healthz) auf. Eine betriebsbereite Anwendung meldet für `status` den Wert `ok` und zeigt die Versionsnummer an. Prüfen Sie diese Angabe und laden Sie anschließend die beiden Beispieldateien im [Webportal](http://127.0.0.1:8080/) hoch. Falls der Bericht ausbleibt, können Sie die Protokolle mit `docker compose -f Docker/docker-compose.ghcr.yaml logs tablediff-web` einsehen.
 
-Für ein Update den freigegebenen Image-Stand in der Compose-Datei wählen und erneut `up -d` ausführen. Die Vorlage folgt `latest` mit `pull_policy: always`. Für einen festen Stand das Image per Digest referenzieren. Für die Rückkehr zum vorherigen Stand dessen Digest erneut einsetzen. Zum Entfernen `docker compose -f Docker/docker-compose.ghcr.yaml down` verwenden. Ein [lokaler Image-Build](BUILDS.md) verwendet die zweite Compose-Datei.
+Für eine Aktualisierung wählen Sie in der Compose-Datei das freigegebene Image und führen erneut `docker compose -f Docker/docker-compose.ghcr.yaml up -d` aus. Die Vorlage verwendet den Tag `latest` mit `pull_policy: always`. Wenn Sie eine bestimmte Version zuverlässig wiederherstellen möchten, hinterlegen Sie den eindeutigen Digest des Images. Für eine Rückkehr zur vorherigen Version setzen Sie deren Digest wieder ein.
+
+Mit `docker compose -f Docker/docker-compose.ghcr.yaml down` entfernen Sie den Dienst. Für den [lokalen Image-Build](BUILDS.md) steht eine eigene Compose-Datei zur Verfügung.
 
 ## Kubernetes
 
-Mit `kubectl config current-context` und `kubectl cluster-info` zuerst den Zielcluster prüfen. Der folgende Aufruf nutzt [GHCR](../Kubernetes/helm/tablediffgenerator/values-ghcr.yaml) und eignet sich auch für Rancher Server. Ohne `-f` erwartet das Chart `tablediffgenerator-web:local` im Image-Speicher der Knoten.
+Prüfen Sie mit `kubectl config current-context` und `kubectl cluster-info`, ob Sie mit dem vorgesehenen Cluster verbunden sind. Die folgenden Befehle verwenden das [Image aus GHCR](../Kubernetes/helm/tablediffgenerator/values-ghcr.yaml) und eignen sich auch für Rancher Server. Wenn Sie die Option `-f` samt Dateipfad weglassen, erwartet das Chart das Image `tablediffgenerator-web:local` auf den Knoten des Clusters.
 
 ```bash
 helm upgrade --install tablediffgenerator Kubernetes/helm/tablediffgenerator --namespace tablediff --create-namespace -f Kubernetes/helm/tablediffgenerator/values-ghcr.yaml
@@ -65,25 +69,25 @@ kubectl -n tablediff get pods,service
 kubectl -n tablediff port-forward service/tablediffgenerator 8080:80
 ```
 
-Das letzte Kommando während des Tests geöffnet lassen. Portal und Status wie bei Docker prüfen. Strg+C beendet die lokale Weiterleitung. Bei Startproblemen `kubectl -n tablediff describe pod -l app.kubernetes.io/name=tablediffgenerator` und die Pod-Logs prüfen.
+Lassen Sie die Portweiterleitung während des Tests laufen. Prüfen Sie das Portal und die Statusseite wie im Abschnitt [Docker](#docker) beschrieben. Mit Strg+C beenden Sie die Weiterleitung. Bei Startproblemen liefern `kubectl -n tablediff describe pod -l app.kubernetes.io/name=tablediffgenerator` und die Protokolle der Pods Hinweise auf die Ursache.
 
 ### Anpassungen und Aktualisierung
 
-Eigene [Chart-Werte](../Kubernetes/helm/tablediffgenerator/values.yaml) in einer zweiten Values-Datei verwalten und bei jedem Upgrade als letztes `-f` angeben.
+Speichern Sie Ihre Anpassungen an den [Chart-Werten](../Kubernetes/helm/tablediffgenerator/values.yaml) in einer zweiten Values-Datei. Geben Sie diese bei jeder Aktualisierung als letzte Datei mit `-f` an.
 
 | Einstellung | Einsatz |
 | --- | --- |
-| `image.repository`, `image.tag` | Für einen stabilen Rollout den veröffentlichten Tag `kubernetes-<12 Zeichen des Commit-Hashes>` auswählen und den tatsächlich laufenden Digest prüfen. `kubernetes-latest` kann bei `IfNotPresent` aus dem Cache stammen. Bei gleitendem Tag `image.pullPolicy: Always` setzen und Pods gezielt neu starten. |
-| `imagePullSecrets[0].name` | Auf ein vorhandenes Registry-Secret im Namespace verweisen. |
-| `auth.enabled`, `auth.existingSecret` | Für Basic Auth auf `true` setzen und ein Secret mit `username` und `password` referenzieren. `/healthz` bleibt ohne Anmeldung erreichbar. |
-| `service.type`, `ingress.enabled` | Standard ist ClusterIP mit deaktiviertem Ingress. Für Ingress Controller, Klasse, Host und TLS konfigurieren. Die Traefik-Vorlage nutzt `tablediffgenerator.localhost`. NodePort nur bei absichtlich erlaubtem Zugriff einsetzen. |
-| `resources`, `tmp.sizeLimit` | Standardmäßig 512 MiB RAM-Limit und 768 MiB für temporäre Uploads. Vor großen oder parallelen Vergleichen messen. |
+| `image.repository`, `image.tag` | Wählen Sie für einen bestimmten Versionsstand den veröffentlichten Tag `kubernetes-<12 Zeichen des Commit-Hashes>` und prüfen Sie den Digest des laufenden Images. Bei `IfNotPresent` kann Kubernetes für `kubernetes-latest` eine lokal gespeicherte Version verwenden. Wenn Sie jeweils das aktuelle Image beziehen möchten, setzen Sie `image.pullPolicy` auf `Always` und starten Sie die Pods neu. |
+| `imagePullSecrets[0].name` | Geben Sie hier den Namen des Registry-Secrets im betreffenden Namespace an. |
+| `auth.enabled`, `auth.existingSecret` | Für Basic Auth setzen Sie `auth.enabled` auf `true` und geben unter `auth.existingSecret` den Namen eines Secrets mit den Schlüsseln `username` und `password` an. Der Endpunkt `/healthz` bleibt ohne Anmeldung erreichbar. |
+| `service.type`, `ingress.enabled` | Standardmäßig verwendet das Chart ClusterIP und deaktiviert den Ingress. Für einen Ingress konfigurieren Sie Controller, Klasse, Host und TLS. Die Traefik-Vorlage verwendet `tablediffgenerator.localhost`. Wählen Sie NodePort nur, wenn der direkte Zugriff über die Knoten vorgesehen ist. |
+| `resources`, `tmp.sizeLimit` | Standardmäßig stehen bis zu 512 MiB Arbeitsspeicher und 768 MiB für temporäre Uploads zur Verfügung. Prüfen Sie den tatsächlichen Bedarf vorab mit großen oder parallelen Vergleichen. |
 
-Für eine Rücknahme mit `helm history tablediffgenerator -n tablediff` die vorherige freigegebene Revision ermitteln und `helm rollback tablediffgenerator REVISION -n tablediff` mit deren Nummer ausführen. Den Image-Digest und Status erneut prüfen. `helm uninstall tablediffgenerator -n tablediff` entfernt das Release.
+Wenn Sie zu einer früheren Version zurückkehren möchten, ermitteln Sie mit `helm history tablediffgenerator -n tablediff` die zuletzt freigegebene Revision. Setzen Sie deren Nummer im Befehl `helm rollback tablediffgenerator REVISION -n tablediff` ein. Prüfen Sie anschließend den Digest des Images und den Status der Anwendung. Mit `helm uninstall tablediffgenerator -n tablediff` entfernen Sie das Release.
 
 ## Grenzen und Betrieb
 
-Desktop-Prozesse lesen `TABLEDIFF_MAX_INPUT_MIB` (72 MiB je Datei) und `TABLEDIFF_MAX_REPORT_CHARS` (62.914.560 Zeichen). Abweichende positive Ganzzahlen vor dem Start setzen. Die Größe des Reports begrenzt die Zeichenanzahl. Der Arbeitsspeicher muss zusätzlich Eingaben und Tabellen aufnehmen.
+Die Desktop-Anwendung erlaubt standardmäßig 72 MiB je Eingabedatei (`TABLEDIFF_MAX_INPUT_MIB`) und 62.914.560 Zeichen je Bericht (`TABLEDIFF_MAX_REPORT_CHARS`). Wenn Sie diese Grenzen anpassen möchten, weisen Sie den Umgebungsvariablen vor dem Start positive ganze Zahlen zu. Berücksichtigen Sie bei der Speicherplanung auch die Eingabedateien und die eingelesenen Tabellen.
 
 | Web-Variable | Helm unter `container` | Standard |
 | --- | --- | --- |
@@ -95,91 +99,47 @@ Desktop-Prozesse lesen `TABLEDIFF_MAX_INPUT_MIB` (72 MiB je Datei) und `TABLEDIF
 | `MAX_CELL_CHARS` | `maxCellChars` | 12288 |
 | `MAX_REPORT_CHARS` | `maxReportChars` | 62914560 |
 
-Proxy- und Ingress-Grenzen mit dem Uploadlimit abstimmen. Bei Änderungen Container neu erstellen bzw. das Helm-Release aktualisieren. Gunicorn verwendet standardmäßig einen Worker mit vier Threads. `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT`, `GUNICORN_GRACEFUL_TIMEOUT` und `GUNICORN_KEEP_ALIVE` steuern die Verarbeitung. Für Basic Auth im Container `WEB_USERNAME` und `WEB_PASSWORD` gemeinsam über die geschützte Betriebsumgebung setzen.
+Stimmen Sie die Größenbeschränkungen von Proxy und Ingress mit der maximalen Uploadgröße ab. Erstellen Sie nach einer Änderung den Container neu oder aktualisieren Sie das Helm-Release.
+
+Gunicorn verwendet standardmäßig einen Worker mit vier Threads. Über `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT`, `GUNICORN_GRACEFUL_TIMEOUT` und `GUNICORN_KEEP_ALIVE` können Sie die Parallelität und die Zeitlimits anpassen. Wenn Sie Basic Auth verwenden, stellen Sie `WEB_USERNAME` und `WEB_PASSWORD` gemeinsam über die geschützte Betriebsumgebung bereit.
 
 ## Parameter prüfen
 
-Für den Sollwertvergleich kann in der Desktop- und Weboberfläche eine
-optionale Parameter-CSV ausgewählt werden. Der entsprechende Aufruf mit den
-mitgelieferten Beispielen läuft im Projektordner.
+In der Desktop-Anwendung und im Webportal können Sie eine CSV-Datei mit Sollwerten auswählen. Für die Prüfung über die Kommandozeile führen Sie den folgenden Befehl im Projektordner aus.
 
 ```powershell
 python tablediffgenerator.py testdata/tablediff_ui5_a.html testdata/tablediff_ui5_b.html --parameters testdata/parameters.csv -o vergleich.html
 ```
 
-Die Datei enthält zwei kommagetrennte Spalten in UTF-8 ohne Kopfzeile.
-Verwende den im Report angezeigten Tabellennamen und die Wertebezeichnung,
-verbunden durch `/`. Werte mit Kommas stehen in Anführungszeichen.
+Speichern Sie die CSV-Datei in UTF-8 mit zwei kommagetrennten Spalten ohne Kopfzeile. Tragen Sie in die erste Spalte den Tabellennamen und die Feldbezeichnung aus dem Bericht ein, getrennt durch einen Schrägstrich (`/`). Die zweite Spalte enthält den Sollwert. Schließen Sie Werte, die ein Komma enthalten, in Anführungszeichen ein.
 
 ```csv
 Codeplug\General/Parameter 01-001,8286
 Codeplug\General/Parameter 01-002,Open 22
 ```
 
-Bei einem passenden Schlüssel zeigt der Report den Sollwert und die
-Kennzeichnung **Parameter** an. Sie ist grün, wenn der bereits für den Report
-aufbereitete Wert in jeder HTML-Datei exakt dem CSV-Sollwert entspricht.
-Groß- und Kleinschreibung zählen. Bei fehlenden oder abweichenden Werten ist
-die Kennzeichnung rot und die betroffenen Dateizellen sind umrandet. Ein
-leerer CSV-Sollwert kann mit einem vorhandenen leeren HTML-Wert übereinstimmen.
+Findet die Anwendung einen passenden Schlüssel, zeigt sie in der betreffenden Zeile den Sollwert und die Kennzeichnung **Parameter** an. Die Kennzeichnung ist grün, wenn die aufbereiteten Werte aller HTML-Dateien genau mit der Vorgabe übereinstimmen. Dabei berücksichtigt die Anwendung auch die Groß- und Kleinschreibung. Fehlt ein Wert oder weicht er ab, erscheint die Kennzeichnung rot und die betroffenen Zellen erhalten einen Rahmen. Ein vorhandenes, leeres Feld kann mit einem leeren Sollwert übereinstimmen.
 
-Der globale Schalter **Parameter** beschränkt die Ansicht auf alle markierten
-Zeilen. Mit aktivem **Diff** und gewähltem **Prüfstatus** gelten diese Filter
-zusätzlich. Am Ende des Reports stehen die CSV-Schlüssel ohne Treffer.
+Mit **Parameter** beschränken Sie die Ansicht auf Zeilen mit einer Sollwertvorgabe. Die Filter **Diff** und **Prüfstatus** können Sie zusätzlich anwenden. Am Ende des Berichts finden Sie die CSV-Schlüssel, denen die Anwendung kein Feld zuordnen konnte.
 
 ## Ergebnis exportieren
 
-Der erzeugte HTML-Report enthält Schaltflächen für den PDF- und CSV-Export.
-Der PDF-Export öffnet das Druckfenster des Browsers, in dem der Report als PDF
-gespeichert werden kann. Der CSV-Export erzeugt eine UTF-8-Datei mit
-Semikolon-Trennung. Sie enthält Tabellenname, Feldbezeichnung, Vergleichsstatus
-und die Werte der Eingabedateien. Sollwertspalte und Prüfvermerke bleiben beim
-CSV-Export außen vor.
+Wählen Sie **Als PDF exportieren**, um den Druckdialog des Browsers zu öffnen. Dort können Sie den Bericht als PDF speichern. Mit **Als CSV exportieren** erhalten Sie eine UTF-8-Datei mit Semikolon als Trennzeichen. Sie enthält den Tabellennamen, die Feldbezeichnung, den Vergleichsstatus und die Werte der Eingabedateien. Die Sollwertspalte und die Prüfvermerke sind im CSV-Export nicht enthalten.
 
-Die vier Tabellenfilter `Übereinstimmungen`, `Abweichungen`, `Fehlende` und
-`Diff` können pro Tabelle einzeln oder gleichzeitig aktiviert werden. Bei
-mehreren aktiven Filtern wird eine Zeile angezeigt, sobald sie zu mindestens
-einem Filter passt. Die Auswahl **Prüfstatus** und der Schalter **Parameter**
-schränken die Ansicht unabhängig von diesen vier Filtern ein.
+Für jede Tabelle können Sie die Filter **Übereinstimmungen**, **Abweichungen**, **Fehlende** und **Diff** kombinieren. Sobald eine Zeile mindestens einem der ausgewählten Kriterien entspricht, bleibt sie sichtbar. Über **Prüfstatus** und **Parameter** können Sie die Auswahl weiter eingrenzen.
 
-Dieselben Tabellenfilter stehen zusätzlich zentral im Kopf des Reports zur
-Verfügung. Eine dort gewählte Kombination wird auf alle Einzeltabellen
-übertragen. Die lokalen Schaltflächen zeigen die globale Auswahl ebenfalls an.
-Das Inhaltsverzeichnis ist beim Öffnen des Reports zunächst zugeklappt.
+Wenn Sie die Filter im Kopf des Berichts ändern, übernimmt jede Tabelle diese Auswahl. Die Schaltflächen an den einzelnen Tabellen zeigen die jeweils aktiven Filter an. Das Inhaltsverzeichnis ist beim Öffnen des Berichts zunächst eingeklappt.
 
-Für PDF und CSV stehen dieselben vier Filter zusätzlich zentral im Kopf des
-Reports zur Verfügung. Sie können einzeln oder als ODER-Kombination ausgewählt
-werden und gelten für alle Tabellen. Standardmäßig sind Übereinstimmungen,
-Abweichungen und Fehlende ausgewählt, sodass alle Vergleichszeilen exportiert
-werden. `Diff` umfasst Abweichungen und fehlende Werte.
+Für den PDF- und CSV-Export legen Sie im Kopf des Berichts gesondert fest, welche Zeilen Sie ausgeben möchten. Die Exportfilter gelten für alle Tabellen. In der Voreinstellung umfasst der Export sämtliche Vergleichszeilen. Möchten Sie ausschließlich abweichende und fehlende Werte ausgeben, wählen Sie als einzigen Exportfilter **Diff**.
 
-Die Option `Tabellenfilter zusätzlich übernehmen` schränkt die zentrale
-Exportauswahl auf die Zeilen ein, die den aktiven Tabellenfiltern, dem
-Parameterfilter und dem Prüfstatus entsprechen. Eingeklappte Tabellen werden
-dabei berücksichtigt. Ohne diese
-Option bestimmen allein die Exportfilter, welche Zeilen exportiert werden.
-Prüfvermerke mit Häkchen werden über den separaten JSON-Export gespeichert.
+Mit **Tabellenfilter zusätzlich übernehmen** berücksichtigen Sie beim Export auch die aktuelle Auswahl der Tabellen, den Parameterfilter und den Prüfstatus. Dies gilt ebenso für eingeklappte Tabellen. Ist die Option deaktiviert, bestimmen allein die Exportfilter den Umfang der Ausgabe.
 
 ## Prüfvermerke sichern und laden
 
-Ein Kommentar kann bis zu 256 Zeichen umfassen.
+In jeder Zeile können Sie einen Kommentar mit bis zu 256 Zeichen erfassen und das Feld **Geprüft** markieren. Für längere Anmerkungen lässt sich das Kommentarfeld nach unten vergrößern. Unter **Tabellenfilter** können Sie über **Prüfstatus** gezielt die bereits geprüften oder die noch offenen Zeilen anzeigen.
 
-Im Abschnitt **Tabellenfilter** des HTML-Reports zeigt die Auswahl **Prüfstatus**
-geprüfte und ungeprüfte Zeilen gemeinsam oder jeweils einzeln an. Sie lässt sich
-mit den Filtern für Übereinstimmungen, Abweichungen, fehlende Werte und Diff
-kombinieren. **Prüfvermerke exportieren** speichert den Bearbeitungsstand als
-JSON-Datei mit demselben Namen wie der geöffnete HTML-Bericht, etwa
-`vergleich.html` und `vergleich.json`. Hat der Bericht im Browser keinen
-HTML-Dateinamen, heißt der Export `pruefvermerke.json`.
-In jeder Zeile stehen das einzeilige Kommentarfeld und das Häkchen **Geprüft**
-nebeneinander. Das Kommentarfeld lässt sich für längere Notizen nach unten
-vergrößern. Bei Änderungen seit dem letzten Export oder Import zeigt der Report
-einen Hinweis. Beim Schließen oder Neuladen kann der Browser zusätzlich seinen
-Standard-Warndialog anzeigen.
+Mit **Prüfvermerke exportieren** speichern Sie den Bearbeitungsstand als JSON-Datei. Der Dateiname richtet sich nach dem geöffneten Bericht. So gehört zu `vergleich.html` die Datei `vergleich.json`. Fehlt dem Bericht im Browser ein HTML-Dateiname, lautet der vorgeschlagene Name `pruefvermerke.json`.
 
-**Prüfvermerke importieren** ersetzt die aktuellen Vermerke durch
-den gespeicherten Stand desselben Vergleichs.
-Beim lokalen Erstellen per Desktop-GUI oder Kommandozeile wird nach einer
-gleichnamigen JSON-Datei im Ausgabeordner gesucht. Gehört sie zum selben
-Vergleich, nennt der Report die gefundene Datei neben **Prüfvermerke importieren**.
-Wähle sie dort im Dateidialog aus. Die Prüfvermerke bleiben in der JSON-Datei.
+Wenn Sie nach dem letzten Export oder Import Änderungen vornehmen, erscheint im Bericht ein Hinweis. Beim Schließen oder Neuladen der Seite kann der Browser Sie zusätzlich vor dem Verlust ungesicherter Änderungen warnen.
+
+Mit **Prüfvermerke importieren** ersetzen Sie die aktuellen Einträge durch den gespeicherten Stand desselben Vergleichs. Wenn Sie den Bericht lokal erstellen, sucht die Anwendung im Ausgabeordner nach einer gleichnamigen JSON-Datei. Gehört diese zum Vergleich, erscheint der Dateiname neben der Schaltfläche **Prüfvermerke importieren**. Wählen Sie die angezeigte Datei im Dateidialog aus, um die Vermerke zu laden.

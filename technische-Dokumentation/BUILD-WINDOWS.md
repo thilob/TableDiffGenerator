@@ -1,14 +1,16 @@
-# Windows-EXE auf dem eigenen PC bauen
+# Windows-Anwendung auf dem eigenen Rechner erstellen
 
-Ausgangspunkt ist der entpackte Quellcode. Das Ergebnis ist eine einzelne Datei, `dist\tablediffgenerator.exe`. Die Anwendung läuft lokal. Git, GitHub, Docker, Kubernetes, eine Entwicklungsumgebung und ein separater Compiler sind für diesen Weg entbehrlich.
+Diese Anleitung führt Sie vom entpackten Quellcode bis zur ausführbaren Datei `dist\tablediffgenerator.exe`. Sie können alle Schritte auf einem Windows-Rechner durchführen. Dafür benötigen Sie weder Git oder GitHub noch Docker, Kubernetes, eine Entwicklungsumgebung oder einen separaten Compiler.
 
-Beim ersten Durchlauf lädt pip die Build-Pakete aus dem konfigurierten Paketindex. Für einen Rechner ohne Internetzugang nach Schritt 1 zum [Offline-Build](#offline-build) springen.
+Beim ersten Durchlauf lädt pip die benötigten Pakete aus dem konfigurierten Paketverzeichnis herunter. Wenn Sie auf einem Rechner ohne Internetzugang arbeiten, fahren Sie nach Schritt 1 mit dem Abschnitt [Offline-Build](#offline-build) fort.
 
 ## 1. Python und Projektordner prüfen
 
-[Python für Windows](https://www.python.org/downloads/windows/) als 64-Bit-Version ab 3.10 mit pip, venv und Tcl/Tk installieren. Lokal wurde Python 3.13.16 x64 verwendet. Bei der Installation den Befehl `python` im Suchpfad verfügbar machen und danach eine neue PowerShell öffnen.
+Installieren Sie die 64-Bit-Ausgabe von [Python für Windows](https://www.python.org/downloads/windows/) ab Version 3.10 einschließlich pip, venv und Tcl/Tk. Für die lokale Prüfung kam Python 3.13.16 x64 zum Einsatz. Achten Sie bei der Installation darauf, dass `python` über den Suchpfad erreichbar ist. Öffnen Sie anschließend eine neue PowerShell.
 
-Das Quellpaket in einen beschreibbaren Ordner entpacken. Den Beispielpfad unten anpassen. Im richtigen Ordner liegen `tablediffgenerator.py` und `build-windows.bat` direkt neben dem Unterordner `tablediff`. Bei einem Desktop-Release zuerst das enthaltene `source.tar.gz` entpacken. Für den ersten Build eine frische Kopie ohne alte `.venv`-, `build`- oder `dist`-Ordner verwenden.
+Entpacken Sie das Quellpaket in einen Ordner, für den Sie Schreibrechte besitzen. Bei einem Desktop-Release finden Sie die Quellen im mitgelieferten Archiv `source.tar.gz`. Verwenden Sie für den ersten Build eine frische Projektkopie ohne die Verzeichnisse `.venv`, `build` und `dist` aus früheren Durchläufen.
+
+Passen Sie den Beispielpfad an Ihren Speicherort an. Sie erkennen den Projektordner daran, dass er die Dateien `tablediffgenerator.py` und `build-windows.bat` sowie das Unterverzeichnis `tablediff` enthält.
 
 ```powershell
 Set-Location 'C:\Build\TableDiffGenerator'
@@ -18,9 +20,9 @@ python -m pip --version
 python -m tkinter
 ```
 
-Die Ausgabe muss den gewünschten Interpreter und 64 Bit zeigen. Das kleine Tk-Fenster nach der Kontrolle schließen. Mit `python tablediffgenerator.py` lässt sich die Oberfläche bereits vor dem Build testen. Auch dieses Fenster wieder schließen.
+Prüfen Sie anhand der Ausgabe, ob der gewünschte Python-Interpreter in der 64-Bit-Version verwendet wird. Schließen Sie das Tk-Testfenster, sobald es erscheint. Mit `python tablediffgenerator.py` können Sie die grafische Oberfläche bereits vor dem Build ausprobieren. Beenden Sie die Anwendung anschließend wieder.
 
-## 2. EXE bauen
+## 2. Ausführbare Datei erstellen
 
 ```powershell
 .\build-windows.bat
@@ -28,13 +30,13 @@ if ($LASTEXITCODE) { throw 'Windows-Build fehlgeschlagen' }
 .\dist\tablediffgenerator.exe --version
 ```
 
-Das Skript meldet am Ende `Fertig.`. Für den hier dokumentierten Stand lautet die Versionsausgabe `TableDiffGenerator 1.0.4`. Die Versionsnummer steht in [metadata.py](../tablediff/metadata.py).
+Nach einem erfolgreichen Durchlauf meldet das Skript `Fertig.` Die anschließende Versionsabfrage sollte für den hier beschriebenen Stand `TableDiffGenerator 1.0.4` ergeben. Die maßgebliche Versionsnummer finden Sie in [metadata.py](../tablediff/metadata.py).
 
-| Was passiert? | Wo geschieht es? |
+| Arbeitsschritt | Ausführung im Projekt |
 | --- | --- |
-| Python suchen und bei Bedarf eine isolierte Umgebung in `.venv` anlegen | [build-windows.bat](../build-windows.bat) verwendet `python -m venv`. Eine Aktivierung von Hand entfällt. |
-| Build-Werkzeug installieren | Das Skript ruft pip aus `.venv` mit [requirements.txt](../requirements.txt) und [requirements-build.txt](../requirements-build.txt) auf. Letztere legt PyInstaller fest. |
-| Anwendung bündeln | [tablediffgenerator.spec](../tablediffgenerator.spec) beginnt bei [tablediffgenerator.py](../tablediffgenerator.py). PyInstaller sammelt die importierten Module und Laufzeitdateien. Zwischenstände und Warnungen liegen in `build\tablediffgenerator`. |
+| Python-Umgebung vorbereiten | [build-windows.bat](../build-windows.bat) sucht den Python-Interpreter und legt bei Bedarf mit `python -m venv` die virtuelle Umgebung `.venv` an. Das Skript ruft die Programme in dieser Umgebung direkt auf. |
+| Build-Werkzeuge installieren | Das Skript ruft pip aus `.venv` auf und liest die Paketvorgaben aus [requirements.txt](../requirements.txt) und [requirements-build.txt](../requirements-build.txt). Die zweite Datei legt die Version von PyInstaller fest. |
+| Anwendung zusammenstellen | Gemäß [tablediffgenerator.spec](../tablediffgenerator.spec) ermittelt PyInstaller ausgehend von [tablediffgenerator.py](../tablediffgenerator.py) die benötigten Module und Laufzeitdateien. Zwischenergebnisse und Warnungen finden Sie unter `build\tablediffgenerator`. |
 | Ergebnis kontrollieren | Das Skript prüft, ob die EXE existiert. [windows_runtime.py](../release_tools/windows_runtime.py) durchsucht das Paket nach ausgeschlossenen System-DLLs. |
 
 ## 3. Vergleich mit bekannten Ergebnissen ausführen
@@ -47,22 +49,24 @@ if ($LASTEXITCODE) { throw 'Vergleich fehlgeschlagen' }
 Invoke-Item .\build\vergleich.html
 ```
 
-Die Tests müssen mit `OK` enden. Im Browser die Tabelle `Codeplug\General` öffnen und die folgenden Zeilen kontrollieren.
+Sind alle Tests erfolgreich, endet die Ausgabe der Tests mit `OK`. Öffnen Sie im anschließend angezeigten Bericht die Tabelle `Codeplug\General` und vergleichen Sie die beiden folgenden Zeilen mit den erwarteten Werten.
 
 | Feld | Datei A | Datei B | Sollwert | Anzeige |
 | --- | --- | --- | --- | --- |
 | Parameter 01-001 | 8286 | 8286 | 8286 | stimmt überein |
 | Parameter 01-002 | Open 22 | B-01-002-G491AK | Open 22 | Abweichung in Datei B |
 
-Jetzt `.\dist\tablediffgenerator.exe` ohne Argumente starten. In der GUI denselben Vergleich mit anderem Ausgabepfad wiederholen. **Diff** muss die zweite Zeile zeigen und die erste ausblenden. Einen Kommentar eingeben, Prüfvermerke exportieren und die JSON-Datei nach erneutem Öffnen importieren. Zum Einsatz auf einem weiteren Rechner genügt die EXE zusammen mit der dort benötigten Systemlaufzeit. Siehe [Windows-Installation](INSTALLATION.md#windows).
+Starten Sie nun `.\dist\tablediffgenerator.exe` ohne Argumente. Wiederholen Sie den Vergleich in der grafischen Oberfläche und wählen Sie dafür eine andere Ausgabedatei. Wenn Sie **Diff** aktivieren, sollte die zweite Beispielzeile sichtbar bleiben und die erste ausgeblendet werden.
+
+Geben Sie einen Kommentar ein und exportieren Sie die Prüfvermerke. Öffnen Sie den Bericht erneut und importieren Sie die gespeicherte JSON-Datei. Prüfen Sie, ob der Kommentar wieder in der richtigen Zeile erscheint. Die Voraussetzungen für den Einsatz auf einem weiteren Rechner finden Sie unter [Windows-Installation](INSTALLATION.md#windows).
 
 ## Offline-Build
 
-Für wiederholbare Builds ohne Paketserver den Python-Installer, eine vollständige Projektkopie und die zugehörigen Installationspakete im Wheel-Format aufbewahren. Der folgende Ablauf verwendet das gleiche Batchskript wie Schritt 2.
+Für einen späteren Build ohne Zugriff auf einen Paketserver bewahren Sie das Python-Installationsprogramm, eine vollständige Projektkopie und die zugehörigen Pakete im Wheel-Format auf. Das Batchskript aus Schritt 2 kann diese Pakete direkt aus einem lokalen Ordner beziehen.
 
-### Einmalige Vorbereitung, falls der Paketordner fehlt
+### Paketordner einmalig vorbereiten
 
-Mit Internetzugang auf einem Windows-x64-Rechner mit derselben Python-Version aus dem Quellverzeichnis die Pakete in einen leeren Ordner herunterladen. Das kann vor der Trennung vom Netz auf derselben Maschine geschehen. Bei vorhandenem Paketordner direkt mit der Prüfung der Dateien beginnen.
+Verwenden Sie für den Download einen Windows-x64-Rechner mit Internetzugang und derselben Python-Version wie auf dem Zielrechner. Führen Sie die folgenden Befehle im Projektordner aus. Der Unterordner `wheels` sollte bei diesem Schritt leer sein. Sie können die Pakete auch auf demselben Rechner herunterladen, bevor Sie die Netzwerkverbindung trennen. Liegt Ihnen bereits ein vollständiger Paketordner vor, fahren Sie mit der Prüfung der Dateien fort.
 
 ```powershell
 python -m pip download --only-binary=:all: --dest .\wheels -r requirements.txt -r requirements-build.txt
@@ -72,11 +76,11 @@ Get-ChildItem .\wheels\*.whl | Get-FileHash -Algorithm SHA256 |
     Export-Csv .\wheels.csv -NoTypeInformation -Encoding UTF8
 ```
 
-Herkunft und Versionen prüfen. Die Prüfliste getrennt geschützt im Freigabearchiv hinterlegen. Ihre Erstellung dokumentiert die heruntergeladenen Dateien. Für spätere Builds genau diesen Satz übernehmen. [Lokale Pakete mit pip](https://pip.pypa.io/en/stable/user_guide/#installing-from-local-packages)
+Prüfen Sie die Herkunft und die Versionen der heruntergeladenen Pakete. Bewahren Sie die Prüfliste an einem geschützten Ort getrennt von den Installationsdateien auf. So können Sie bei späteren Builds überprüfen, ob Ihnen dieselben Pakete vorliegen. [Dokumentation zur lokalen Installation mit pip](https://pip.pypa.io/en/stable/user_guide/#installing-from-local-packages)
 
 ### Dateien auf dem Zielrechner prüfen
 
-Auf dem Zielrechner Python und eine frische Projektkopie wie in Schritt 1 vorbereiten. `wheels` und die zugehörige `wheels.csv` in den Projektordner kopieren. In PowerShell aus diesem Verzeichnis die Dateien mit der gesicherten Prüfliste abgleichen.
+Bereiten Sie auf dem Zielrechner Python und eine frische Projektkopie wie in Schritt 1 beschrieben vor. Kopieren Sie den Ordner `wheels` und die zugehörige Datei `wheels.csv` in den Projektordner. Führen Sie dort die folgenden Befehle aus, um den Paketbestand und die Prüfsummen abzugleichen.
 
 ```powershell
 $pakete = @(Import-Csv .\wheels.csv)
@@ -103,16 +107,16 @@ if ($LASTEXITCODE) { throw 'Windows-Build fehlgeschlagen' }
 .\dist\tablediffgenerator.exe --version
 ```
 
-In der Ausgabe von pip muss der lokale Paketordner erscheinen. Danach Schritt 3 ausführen. Die Variablen gelten für die aktuelle PowerShell und ihre Kindprozesse. Zum Abschluss die Sitzung schließen.
+Die Ausgabe von pip sollte den lokalen Paketordner als Quelle ausweisen. Überprüfen Sie die erstellte Anwendung anschließend wie in Schritt 3 beschrieben. Die Umgebungsvariablen gelten für die aktuelle PowerShell und die darin gestarteten Prozesse. Schließen Sie die Sitzung, sobald Sie die Prüfung abgeschlossen haben.
 
 ## Fehler eingrenzen
 
 | Symptom | Nächster Schritt |
 | --- | --- |
-| `python` wird nicht gefunden oder die falsche Version startet | Mit `Get-Command python` den Pfad prüfen. In einer frischen Projektkopie die virtuelle Umgebung mit dem gewünschten Python erstellen lassen. |
-| `No matching distribution` | Für den Standardbuild Zugriff auf den Paketindex prüfen. Offline die Python-Version, x64-Architektur und Vollständigkeit des Paketordners abgleichen. |
-| `--version` funktioniert, aber die GUI fehlt | EXE in PowerShell starten und die Fehlermeldung lesen. Bei `init.tcl` die Tcl/Tk-Installation und den Zugriff auf das temporäre Verzeichnis prüfen. Bei einer Tkinter-Warnung im Build zuerst `python -m tkinter` zum Laufen bringen und anschließend neu bauen. |
-| EXE lässt sich beim Neubau nicht ersetzen | Laufendes Programm schließen und Schreibrechte für `dist` prüfen. |
-| Bericht enthält keine erwarteten Tabellen | Suchbegriff, Dateireihenfolge und Exportformat mit dem [Beispiel zur Vergleichslogik](ARCHITEKTUR.md) abgleichen. |
+| Windows findet `python` nicht oder startet eine andere Version. | Prüfen Sie den Pfad mit `Get-Command python`. Lassen Sie das Skript die virtuelle Umgebung in einer frischen Projektkopie mit der gewünschten Python-Version anlegen. |
+| pip meldet `No matching distribution`. | Prüfen Sie beim regulären Build den Zugriff auf den Paketindex. Vergewissern Sie sich beim Offline-Build, dass alle Pakete vorliegen und zur Python-Version und zur x64-Architektur passen. |
+| Die Versionsabfrage funktioniert, aber die grafische Oberfläche öffnet sich nicht. | Starten Sie die EXE in PowerShell, um die Fehlermeldung zu lesen. Bei einem Hinweis auf `init.tcl` prüfen Sie die Tcl/Tk-Installation und die Zugriffsrechte für den temporären Ordner. Falls PyInstaller eine Tkinter-Warnung ausgibt, beheben Sie die Ursache und wiederholen Sie den Build, sobald `python -m tkinter` das Testfenster öffnet. |
+| Beim erneuten Build lässt sich die EXE nicht ersetzen. | Schließen Sie die laufende Anwendung und prüfen Sie Ihre Schreibrechte für `dist`. |
+| Die erwarteten Tabellen fehlen im Bericht. | Vergleichen Sie Suchbegriff, Dateireihenfolge und Exportformat mit dem [Beispiel zur Vergleichslogik](ARCHITEKTUR.md). |
 
-Für die Übergabe `Get-FileHash .\dist\tablediffgenerator.exe -Algorithm SHA256` und `.\.venv\Scripts\python.exe -m pip freeze --all` ausführen. Die Ausgaben mit Python-Version, Quellarchiv, Build-Paketen und Testergebnis ablegen.
+Für die Übergabe an eine Vertretung können Sie die Prüfsumme mit `Get-FileHash .\dist\tablediffgenerator.exe -Algorithm SHA256` ermitteln. Eine Liste der installierten Pakete erhalten Sie mit `.\.venv\Scripts\python.exe -m pip freeze --all`. Bewahren Sie beide Ausgaben zusammen mit der Python-Version, dem Quellarchiv, den Build-Paketen und dem Testergebnis auf.

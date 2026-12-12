@@ -1,20 +1,22 @@
 # TableDiffGenerator
 
-TableDiffGenerator vergleicht eine bis vier HTML-Dateien mit Schlüssel-Wert-Tabellen. Der interaktive Report zeigt gleiche, abweichende und fehlende Werte. Optional prüft er Sollwerte aus einer CSV-Datei. Prüfvermerke lassen sich als JSON sichern, Ergebnisse als PDF oder CSV ausgeben.
+Mit TableDiffGenerator können Sie die Feldwerte aus bis zu vier HTML-Berichten miteinander vergleichen und anhand einer CSV-Datei auf vorgegebene Sollwerte prüfen. Der interaktive Vergleichsbericht kennzeichnet Übereinstimmungen, Abweichungen und fehlende Werte. Sie können die Ergebnisse als PDF oder CSV ausgeben und Ihre Prüfvermerke separat als JSON-Datei speichern.
 
-Für iTM-Codeplugs in CPS Plus unter **Datei → Export → Benutzerbericht** exportieren (Strg+J). Die Standardkennung für Tabellen ist `Codeplug\`.
+Wenn Sie iTM-Codeplugs vergleichen möchten, öffnen Sie jeden Codeplug in CPS Plus und wählen Sie **Datei → Export → Benutzerbericht** (Strg+J). TableDiffGenerator erkennt die zugehörigen Tabellen standardmäßig an der Kennung `Codeplug\`.
 
 ## Schnellstart unter Windows
 
-Wer das Windows-Paket heruntergeladen hat, kann nach dem Entpacken `tablediffgenerator.exe` direkt starten. Die folgenden Befehle gelten für den Quellcode. Dazu im Projektordner eine PowerShell öffnen und Python ab 3.10 mit Tcl/Tk verwenden.
+Wenn Sie das Windows-Paket verwenden, entpacken Sie das Archiv und starten Sie `tablediffgenerator.exe` per Doppelklick.
+
+Für den Start aus dem Quellcode benötigen Sie Python ab Version 3.10 mit Tcl/Tk. Öffnen Sie im entpackten Projektordner eine PowerShell und führen Sie den folgenden Befehl aus.
 
 ```powershell
 python tablediffgenerator.py
 ```
 
-Für eine eigene EXE `.\build-windows.bat` ausführen. Beim ersten Build lädt pip die Build-Werkzeuge herunter. Danach startet `.\dist\tablediffgenerator.exe` die Oberfläche. Der [lokale Windows-Build](technische-Dokumentation/BUILD-WINDOWS.md) beschreibt auch den Weg ohne Internetzugang.
+Eine eigene Windows-Version erstellen Sie mit `.\build-windows.bat`. Beim ersten Durchlauf lädt pip die erforderlichen Werkzeuge herunter. Anschließend können Sie die Anwendung mit `.\dist\tablediffgenerator.exe` starten. Wie Sie die EXE auch ohne Internetzugang erstellen, erfahren Sie in der [Anleitung zum lokalen Windows-Build](technische-Dokumentation/BUILD-WINDOWS.md).
 
-Zum Ausprobieren die beiden HTML-Dateien und `parameters.csv` aus `testdata` auswählen. Im Bericht unter `Codeplug\General` stimmt `Parameter 01-001` in beiden Dateien mit dem Sollwert überein. Bei `Parameter 01-002` weicht die zweite Datei ab.
+Für einen ersten Vergleich wählen Sie im Ordner `testdata` die beiden HTML-Dateien und `parameters.csv` aus. In der Tabelle `Codeplug\General` können Sie das Ergebnis an zwei Feldern nachvollziehen. Bei `Parameter 01-001` stimmen beide Werte mit der Vorgabe überein. Bei `Parameter 01-002` weicht der Wert der zweiten Datei davon ab.
 
 ## Dokumentation
 
