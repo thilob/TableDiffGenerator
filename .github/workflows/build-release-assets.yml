@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version without leading v, e.g. 1.0.4"
-        required: true
-        default: "1.0.4"
+        description: "Optional expected version without leading v"
+        required: false
+        default: ""
       platform:
         description: "Platforms to build"
         type: choice
@@ -19,12 +19,32 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - name: Check application and Helm versions
+        id: check
+        env:
+          EXPECTED: ${{ inputs.version }}
+        run: |
+          args=()
+          if [[ -n "$EXPECTED" ]]; then
+            args+=(--expected "$EXPECTED")
+          fi
+          version=$(python3 release_tools/release_version.py "${args[@]}")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   build-linux:
+    needs: version
     name: Build Linux Asset
     if: inputs.platform != 'windows'
     runs-on: ubuntu-24.04
     env:
-      VERSION: ${{ inputs.version }}
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - name: Checkout
         # actions/checkout@v4
@@ -64,14 +84,15 @@ jobs:
         with:
           name: linux-release-assets
           path: |
-            tablediffgenerator-linux-v${{ inputs.version }}.tar.gz
-            tablediffgenerator-linux-v${{ inputs.version }}.tar.gz.sha256
+            tablediffgenerator-linux-v${{ needs.version.outputs.version }}.tar.gz
+            tablediffgenerator-linux-v${{ needs.version.outputs.version }}.tar.gz.sha256
 
   build-windows:
+    needs: version
     name: Build Windows Asset
     runs-on: windows-latest
     env:
-      VERSION: ${{ inputs.version }}
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - name: Checkout
         # actions/checkout@v4
@@ -121,21 +142,22 @@ jobs:
         with:
           name: windows-release-assets
           path: |
-            tablediffgenerator-windows-v${{ inputs.version }}.zip
-            tablediffgenerator-windows-v${{ inputs.version }}.zip.sha256
+            tablediffgenerator-windows-v${{ needs.version.outputs.version }}.zip
+            tablediffgenerator-windows-v${{ needs.version.outputs.version }}.zip.sha256
 
       - name: Upload source-only archive
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: windows-source-assets
-          path: tablediffgenerator-source-v${{ inputs.version }}.zip
+          path: tablediffgenerator-source-v${{ needs.version.outputs.version }}.zip
 
   build-macos:
+    needs: version
     name: Build macOS Asset
     if: inputs.platform != 'windows'
     runs-on: macos-latest
     env:
-      VERSION: ${{ inputs.version }}
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - name: Checkout
         # actions/checkout@v4
@@ -151,7 +173,7 @@ jobs:
         run: ./build-pyinstaller.sh
 
       - name: Verify macOS bundle
-        run: ./dist/tablediffgenerator --version
+        run: test "$(./dist/tablediffgenerator --version)" = "TableDiffGenerator ${VERSION}"
 
       - name: Package macOS release
         run: |
@@ -171,5 +193,5 @@ jobs:
         with:
           name: macos-release-assets
           path: |
-            tablediffgenerator-macos-v${{ inputs.version }}.tar.gz
-            tablediffgenerator-macos-v${{ inputs.version }}.tar.gz.sha256
+            tablediffgenerator-macos-v${{ needs.version.outputs.version }}.tar.gz
+            tablediffgenerator-macos-v${{ needs.version.outputs.version }}.tar.gz.sha256

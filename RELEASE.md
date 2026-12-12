@@ -18,7 +18,19 @@ erhöhen:
 APP_VERSION = "1.0.4"
 ```
 
-Danach dieselbe Version im GitHub-Actions-Workflow als Eingabe verwenden.
+Anschließend beide Helm-Versionsfelder aus `APP_VERSION` aktualisieren und
+`Chart.yaml` zusammen mit `tablediff/metadata.py` committen.
+
+```bash
+python3 release_tools/release_version.py --write
+python3 release_tools/release_version.py
+```
+
+Beide Workflows prüfen vor dem Build, ob die Helm-Metadaten übereinstimmen.
+Der Container erhält die Version im OCI-Label `org.opencontainers.image.version`.
+Bei einem Lauf auf einem Git-Tag muss auch dessen Version übereinstimmen.
+Ein laufendes Helm-Release aktualisiert sich erst durch ein Helm-Upgrade.
+
 Empfohlenes Tag-Schema: `v1.0.4`.
 
 ## Lokaler Linux-Build
@@ -47,8 +59,8 @@ dist\tablediffgenerator.exe --version
 
 Workflow: `.github/workflows/build-release-assets.yml`
 
-Der Workflow wird manuell gestartet und erwartet eine Version ohne führendes
-`v`, z. B. `1.0.4`. Für Linux und Windows prüft er, ob diese Version mit
+Der manuell gestartete Workflow übernimmt `APP_VERSION` für alle Plattformen.
+Eine optionale Eingabe ohne führendes `v` prüft die erwartete Version. Für Linux und Windows prüft er, ob diese Version mit
 `--version` übereinstimmt und ob das Paket einen HTML-Bericht erzeugt.
 Wähle auch den gewünschten Branch. `platform: all` baut alle Plattformen,
 `platform: windows` führt nur den Windows-Job aus.
@@ -100,6 +112,7 @@ Der Workflow läuft automatisch bei Pushes auf `main` und `Kubernetes`, wenn
 sich relevante Dateien ändern:
 
 - `.github/workflows/publish-container-package.yml`
+- `release_tools/release_version.py`
 - `Docker/**`
 - `Kubernetes/**`
 - `compare_codeplug_html.py`

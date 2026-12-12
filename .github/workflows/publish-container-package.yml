@@ -13,6 +13,7 @@ on:
       - Kubernetes
     paths:
       - ".github/workflows/publish-container-package.yml"
+      - "release_tools/release_version.py"
       - "Docker/**"
       - "Kubernetes/**"
       - "compare_codeplug_html.py"
@@ -33,6 +34,16 @@ jobs:
       - name: Checkout
         # actions/checkout@v4
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+
+      - name: Check application and Helm versions
+        id: release
+        run: |
+          args=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            args+=(--expected "${GITHUB_REF_NAME#v}")
+          fi
+          version=$(python3 release_tools/release_version.py "${args[@]}")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         # docker/setup-buildx-action@v3
@@ -83,6 +94,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: |
+            org.opencontainers.image.version=${{ steps.release.outputs.version }}
             org.opencontainers.image.title=TableDiffGenerator Web
             org.opencontainers.image.description=Web portal for comparing exported HTML table reports
             org.opencontainers.image.source=https://github.com/thilob/TableDiffGenerator
