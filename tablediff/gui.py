@@ -1,4 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Steuert die Tk-Oberfläche von der Dateiauswahl bis zum fertigen Report.
+# Start: load_tkinter_gui_modules, run_gui.
+# Systemdarstellung: prefers_dark_mode mit der lokalen Struktur HighContrast.
+# Methoden von TableDiffGui:
+#   Fenster: __init__, _configure_style, _build, _fit_window_to_content.
+#   Dateidialoge: _select_input, _select_parameters, _select_output.
+#   Vergleich und Browseraufruf: _run_compare.
 
 from __future__ import annotations
 

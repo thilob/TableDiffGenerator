@@ -1,3 +1,5 @@
+# Wählt das veröffentlichte Web-Image für das Helm-Deployment.
+# Überschreibt image.repository, image.tag und image.pullPolicy.
 # Values for using the image published to GitHub Packages / GHCR.
 #
 # Install example:

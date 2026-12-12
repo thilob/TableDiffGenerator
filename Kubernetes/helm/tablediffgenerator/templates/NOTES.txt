@@ -1,3 +1,7 @@
+{{- /*
+Zeigt nach der Helm-Installation die passenden Zugriffswege an.
+Varianten: Ingress, NodePort oder lokale Portweiterleitung mit Healthcheck.
+*/ -}}
 TableDiffGenerator wurde installiert.
 
 {{- if .Values.ingress.enabled }}

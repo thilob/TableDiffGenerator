@@ -1,4 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Erstellt Lizenzhinweise und ein Verzeichnis gebündelter nativer Dateien.
+# Quellen: python_notice und ubuntu_notices.
+# Paketierung und CLI-Einstieg: package_notices.
 
 """Include the build interpreter's notices and list the bundled native files."""
 

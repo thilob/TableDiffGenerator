@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Wählt GUI oder Kommandozeile, prüft Argumente und startet den Vergleich.
+# Fehlerausgabe: HelpOnErrorParser mit der Methode error.
+# Argumente: create_parser, parse_args.
+# Programmeinstieg: main.
 
 from __future__ import annotations
 
@@ -21,7 +25,7 @@ def create_parser() -> argparse.ArgumentParser:
         description="Vergleicht bis zu vier HTML-Dateien mit Key/Value-Tabellen.",
         epilog=(
             "Ohne Kommandozeilenparameter startet die GUI.\n"
-            "Beispiel CLI: python3 compare_codeplug_html.py file1.html file2.html -o vergleich.html"
+            "Beispiel CLI: python3 tablediffgenerator.py file1.html file2.html -o vergleich.html"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

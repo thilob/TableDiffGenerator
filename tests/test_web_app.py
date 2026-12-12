@@ -1,4 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Prüft das Flask-Portal, Uploadgrenzen und Ausgaben des Vergleichsendpunkts.
+# Methoden von WebAppTests:
+#   - setUp
+#   - test_portal_offers_four_file_inputs
+#   - test_compare_accepts_four_files
+#   - test_compare_accepts_four_files_at_the_size_limit_with_parameters
+#   - test_compare_rejects_more_than_four_files
+#   - test_compare_allows_tables_above_the_old_cell_limit
+#   - test_compare_accepts_parameter_csv
+#   - test_compare_enforces_configured_report_limit
 
 from io import BytesIO
 from pathlib import Path

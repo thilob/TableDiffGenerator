@@ -1,3 +1,6 @@
+# Definiert die Standardwerte für die Installation des Webportals.
+# Bereiche: Image und Replikate, Service und Ingress, Containergrenzen,
+#           Ressourcen, Rechte, temporärer Speicher, Anmeldung und Platzierung.
 replicaCount: 1
 
 image:

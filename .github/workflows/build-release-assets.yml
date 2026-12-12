@@ -1,3 +1,6 @@
+# Erzeugt auf manuellen Aufruf Desktop-Pakete mit Quellen und Prüfsummen.
+# Jobs: build-linux, build-windows, build-macos.
+# Der Windows-Job stellt zusätzlich ein separates Quellarchiv bereit.
 name: Build Release Assets
 
 on:
@@ -52,7 +55,9 @@ jobs:
           PKG_DIR="/tmp/tablediffgenerator-linux-v${VERSION}"
           mkdir -p "${PKG_DIR}"
           cp dist/tablediffgenerator "${PKG_DIR}/"
-          cp README.md LICENSE RELEASE.md "${PKG_DIR}/"
+          cp README.md LICENSE "${PKG_DIR}/"
+          mkdir -p "${PKG_DIR}/technische-Dokumentation"
+          cp technische-Dokumentation/*.{md,odt} "${PKG_DIR}/technische-Dokumentation/"
           .venv/bin/python release_tools/package_notices.py dist/tablediffgenerator "${PKG_DIR}/third-party"
           git archive --prefix=tablediffgenerator-source/ -o "${PKG_DIR}/source.tar.gz" HEAD
           tar -C /tmp -czf "tablediffgenerator-linux-v${VERSION}.tar.gz" "tablediffgenerator-linux-v${VERSION}"
@@ -102,7 +107,9 @@ jobs:
           $pkgDir = Join-Path $env:RUNNER_TEMP "tablediffgenerator-windows-v$env:VERSION"
           New-Item -ItemType Directory -Force -Path $pkgDir | Out-Null
           Copy-Item dist\tablediffgenerator.exe -Destination $pkgDir
-          Copy-Item README.md,LICENSE,RELEASE.md -Destination $pkgDir
+          Copy-Item README.md,LICENSE -Destination $pkgDir
+          $docs = New-Item -ItemType Directory -Force -Path (Join-Path $pkgDir 'technische-Dokumentation')
+          Copy-Item technische-Dokumentation/*.md,technische-Dokumentation/*.odt -Destination $docs.FullName
           .\.venv\Scripts\python.exe release_tools/package_notices.py dist/tablediffgenerator.exe (Join-Path $pkgDir 'third-party')
           if ($LASTEXITCODE -ne 0) { throw "Could not collect third-party notices" }
           git archive --prefix=tablediffgenerator-source/ -o (Join-Path $pkgDir 'source.tar.gz') HEAD
@@ -159,7 +166,9 @@ jobs:
           PKG_DIR="/tmp/tablediffgenerator-macos-v${VERSION}"
           mkdir -p "${PKG_DIR}"
           cp dist/tablediffgenerator "${PKG_DIR}/"
-          cp README.md LICENSE RELEASE.md "${PKG_DIR}/"
+          cp README.md LICENSE "${PKG_DIR}/"
+          mkdir -p "${PKG_DIR}/technische-Dokumentation"
+          cp technische-Dokumentation/*.{md,odt} "${PKG_DIR}/technische-Dokumentation/"
           .venv/bin/python release_tools/package_notices.py dist/tablediffgenerator "${PKG_DIR}/third-party"
           git archive --prefix=tablediffgenerator-source/ -o "${PKG_DIR}/source.tar.gz" HEAD
           tar -C /tmp -czf "tablediffgenerator-macos-v${VERSION}.tar.gz" "tablediffgenerator-macos-v${VERSION}"

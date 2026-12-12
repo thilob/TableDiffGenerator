@@ -1,3 +1,5 @@
+# Betreibt das Webportal aus einem lokal gebauten Image.
+# Dienst tablediff-web: Build, Portfreigabe, Laufzeitgrenzen und Prozessrechte.
 services:
   tablediff-web:
     build:

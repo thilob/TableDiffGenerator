@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Beschreibt die Erstellung des eigenständigen Desktop-Programms mit PyInstaller.
+# Schritte: Analysis für tablediffgenerator.py, Windows-Filter is_windows_runtime,
+#           PYZ für Python-Module, EXE für das ausführbare Paket.
+# Linux: schreibt die Eingabeliste für die Lizenzprüfung nativer Bibliotheken.
 
 import json
 import sys
@@ -10,7 +14,7 @@ from PyInstaller.config import CONF
 project_root = Path(globals().get("SPECPATH", Path.cwd())).resolve()
 
 a = Analysis(
-    ["compare_codeplug_html.py"],
+    ["tablediffgenerator.py"],
     pathex=[str(project_root)],
     binaries=[],
     datas=[],

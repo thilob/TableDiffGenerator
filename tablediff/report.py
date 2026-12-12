@@ -1,4 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Vergleicht geparste Tabellen mit Sollwerten und erzeugt den HTML-Report.
+# Größenbegrenzung: desktop_limit und ReportParts mit __init__, append,
+#                   extend und render.
+# Sollwerte und Prüfvermerke: read_parameters, review_id, matching_review_filename.
+# HTML-Ausgabe: build_report_html, render_summary_metrics, render_row.
+# Lokales Speichern mit atomarem Dateiaustausch: build_report.
 
 from __future__ import annotations
 

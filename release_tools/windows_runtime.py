@@ -1,4 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Erkennt Microsoft-Laufzeitdateien, die das Windows-Zielsystem bereitstellt.
+# Funktion: is_windows_runtime filtert Dateinamen für die PyInstaller-Spec.
+# Direktaufruf: prüft das fertige EXE-Archiv auf ausgeschlossene DLLs.
 
 """Keep Windows system runtime DLLs out of our distributable bundle."""
 

@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Nimmt HTML- und CSV-Uploads entgegen und liefert das Flask-Portal samt Report.
+# Konfiguration und Formular: get_int_env, render_portal.
+# Zugriff und Antwortheader: auth_required_response, require_basic_auth,
+#                           add_security_headers.
+# Fehlerbehandlung: handle_too_large, handle_parse_limit, handle_value_error.
+# Routen: index (GET /), healthz (GET /healthz), compare (POST /compare).
 
 from __future__ import annotations
 
@@ -13,7 +19,7 @@ from http import HTTPStatus
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if (PROJECT_ROOT / "compare_codeplug_html.py").is_file() and str(
+if (PROJECT_ROOT / "tablediff" / "__init__.py").is_file() and str(
     PROJECT_ROOT
 ) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))

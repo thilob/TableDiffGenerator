@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Definiert gemeinsame Vorgaben für die Anwendung und ihre Versionsausgabe.
+# Konstanten: APP_NAME, APP_VERSION, DEFAULT_TABLE_MARKER.
 
 from __future__ import annotations
 

@@ -1,4 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Prüft lokale Reportdateien, Vergleichsergebnisse und eingebettete Browserlogik.
+# Methoden von DesktopReportTests:
+#   - test_build_rejects_input_as_output
+#   - test_failed_replace_preserves_existing_report
+#   - test_input_size_limit_preserves_existing_report
+#   - test_default_input_size_limit_accepts_exactly_72_mib
+#   - test_report_lists_basename_without_local_path
+#   - test_default_table_limit_accepts_25560_tables_per_file
+#   - test_build_offers_matching_review_export_next_to_output
+#   - test_parameters_compare_each_file_and_list_unmatched_keys
+#   - test_invalid_parameter_rows_report_line_numbers
+# Methoden von RenderSummaryMetricsTests:
+#   - test_diff_combines_different_and_missing_rows
+#   - test_report_contains_pdf_and_csv_exports
+#   - test_embedded_script_matches_web_csp_hash
 
 import base64
 import hashlib

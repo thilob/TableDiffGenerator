@@ -1,3 +1,8 @@
+{{- /*
+Erstellt das Deployment für die Webanwendung.
+Abschnitte: Pod-Auswahl, Image, Umgebungsvariablen, optionale Secret-Referenzen,
+            Healthchecks, Rechte, Ressourcen, temporäres Volume und Platzierung.
+*/ -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

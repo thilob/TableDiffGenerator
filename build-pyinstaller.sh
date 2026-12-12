@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Baut das Desktop-Programm auf Linux und macOS.
+# Schritte: Python prüfen, virtuelle Umgebung vorbereiten, Pakete installieren,
+#           PyInstaller ausführen und die ausführbare Ausgabedatei prüfen.
 
 set -euo pipefail
 

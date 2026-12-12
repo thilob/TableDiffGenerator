@@ -1,3 +1,5 @@
+# Betreibt das Webportal mit dem veröffentlichten Image aus GHCR.
+# Dienst tablediff-web: Image-Abruf, Portfreigabe, Laufzeitgrenzen und Prozessrechte.
 services:
   tablediff-web:
     image: ghcr.io/thilob/tablediffgenerator-web:latest

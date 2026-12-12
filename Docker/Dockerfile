@@ -1,3 +1,6 @@
+# Erstellt das Linux-Image für das Webportal.
+# Build: Python-Pakete installieren, Anwendung kopieren, appuser einrichten.
+# Laufzeit: HEALTHCHECK über /healthz, CMD mit Gunicorn und web_app:app.
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -14,7 +17,7 @@ WORKDIR /app
 COPY Docker/requirements-web.txt .
 RUN pip install --no-cache-dir -r requirements-web.txt
 
-COPY compare_codeplug_html.py ./
+COPY tablediffgenerator.py compare_codeplug_html.py ./
 COPY tablediff ./tablediff
 COPY Docker/web_app.py ./
 

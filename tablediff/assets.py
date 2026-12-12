@@ -1,4 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Liefert Darstellung (REPORT_CSS) und Browserlogik (REPORT_JS) des Reports.
+# JavaScript-Funktionen nach Aufgabe:
+#   Navigation: setAllDetails, openAndJump, filterToc, clearTocSearch.
+#   Exportauswahl: exportVisibleOnly, selectedExportStatuses, rowMatchesExport,
+#                  validateExportStatuses.
+#   Druck und PDF: preparePrint, restoreAfterPrint, exportPdf.
+#   CSV: csvCell, cellText, exportCsv.
+#   Tabellenfilter: statusMatchesFilter, setFilterButtonState,
+#                   applyStatusesToTable, filterTable, filterAllTables.
+#   Prüfvermerke: reviewDownloadName, setupReviewNotes.
+#   Lokale Hilfen in setupReviewNotes: warnBeforeLeaving, updateWarning,
+#                                      markSaved, refreshFilters.
 
 from __future__ import annotations
 

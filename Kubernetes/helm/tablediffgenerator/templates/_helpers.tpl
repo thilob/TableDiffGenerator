@@ -1,3 +1,8 @@
+{{- /*
+Erzeugt gemeinsame Namen und Labels für die Kubernetes-Ressourcen.
+Vorlagen: tablediffgenerator.name, tablediffgenerator.fullname,
+          tablediffgenerator.labels, tablediffgenerator.selectorLabels.
+*/ -}}
 {{- define "tablediffgenerator.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" -}}
 {{- end -}}

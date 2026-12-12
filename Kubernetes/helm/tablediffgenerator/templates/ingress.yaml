@@ -1,3 +1,7 @@
+{{- /*
+Erzeugt bei aktiviertem Ingress die Zugriffsregeln für den Webdienst.
+Abschnitte: Ingress-Klasse, Annotationen, TLS, Hosts, Pfade und Ziel-Service.
+*/ -}}
 {{- if .Values.ingress.enabled -}}
 apiVersion: networking.k8s.io/v1
 kind: Ingress

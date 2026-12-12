@@ -1,4 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Liest HTML-Tabellen, ordnet Felder zu und bewertet Wertunterschiede.
+# Datenmodelle: ParseLimits, HtmlTable mit text, CodeplugTable.
+# Grenzen: DEFAULT_PARSE_LIMITS, ParseLimitError.
+# TableParser: __init__, _ensure_maximum, handle_starttag, handle_endtag,
+#              handle_data.
+# Einlesen: normalize_text, read_text, parse_tables, parse_codeplug_tables.
+# Zuordnung: extract_key_value_rows, ordered_union, make_anchor.
+# Vergleich: value_class, row_status, status_counts.
 
 from __future__ import annotations
 

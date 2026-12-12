@@ -1,4 +1,7 @@
 @echo off
+rem Erstellt und kontrolliert die Windows-EXE.
+rem Schritte: Python suchen, virtuelle Umgebung anlegen, Pakete installieren,
+rem           PyInstaller starten, EXE und enthaltene Laufzeit-DLLs pruefen.
 setlocal
 
 cd /d "%~dp0"

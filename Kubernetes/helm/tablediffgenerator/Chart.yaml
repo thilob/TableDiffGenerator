@@ -1,3 +1,5 @@
+# Beschreibt das Helm-Chart für das Webportal.
+# Metadaten: Chart-Name, Typ, Chart-Version und Anwendungsversion.
 apiVersion: v2
 name: tablediffgenerator
 description: Web portal for comparing exported HTML table reports.
