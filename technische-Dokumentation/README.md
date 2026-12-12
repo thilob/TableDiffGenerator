@@ -2,10 +2,10 @@
 
 | Merkmal | Stand |
 | --- | --- |
-| Anwendungsversion | 1.0.3 |
-| Dokumentationsstand | 4. Dezember 2026 |
-| Dokumentierter Git-Commit | `0a316bd7c863e40d97aeab704ef84e1c4c125747` |
-| Herkunft | Branch `Parameter-Prüfung` |
+| Anwendungsversion | 1.0.4 |
+| Dokumentationsstand | 5. Dezember 2026 |
+| Dokumentierter Git-Commit | `2e00380d401f8f92ef6c2cb185981d8342f7c6a6` |
+| Herkunft | Branch `main` |
 | Zielgruppe | Entwicklung, Betrieb und Informationssicherheitsbeauftragte |
 
 - [Programmprinzip und funktionale Zusammenhänge](ARCHITEKTUR.md) beschreibt Eingaben, Datenfluss, Vergleichsregeln, Prüfvermerke und Schnittstellen.

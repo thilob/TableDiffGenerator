@@ -6,7 +6,7 @@ Das Tool ist für exportierte Tabellenberichte gedacht, bei denen relevante Tabe
 
 Als Vergleichgrundlage für iTM-Codeplugs ist ein Export als Benutzerbericht aus CPS Plus heraus notwendig (Codeplug in CPS Plus öffnen -> Datei -> Export -> Benutzerbericht Strg+J).
 
-Aktuelle Programmversion: `1.0.3`
+Aktuelle Programmversion: `1.0.4`
 
 ## Funktionen
 
@@ -65,7 +65,9 @@ und bestehende Build-Skripte erhalten.
 
 ## Nutzung
 
-Die Desktop-Anwendung und die CLI lesen bis zu 32 MiB pro HTML-Eingabedatei.
+Die Desktop-Anwendung und die CLI lesen standardmäßig bis zu 72 MiB pro
+HTML-Eingabedatei und für die optionale Parameter-CSV.
+Pro HTML-Eingabedatei verarbeitet der Parser standardmäßig bis zu 25.560 Tabellen.
 Der Bericht zeigt die Dateinamen der Eingaben ohne lokale Verzeichnispfade.
 Die Anwendung schreibt den Bericht zunächst in eine temporäre Datei und ersetzt
 die Zieldatei erst nach erfolgreichem Schreiben. Eine Eingabedatei kann nicht
@@ -74,10 +76,10 @@ als Ziel verwendet werden.
 Für größere Vergleiche lassen sich die Grenzen beim Start über zwei
 Umgebungsvariablen setzen:
 
-- `TABLEDIFF_MAX_INPUT_MIB` gibt die Größe **pro HTML-Eingabedatei** in MiB an
-  (Standard 32).
+- `TABLEDIFF_MAX_INPUT_MIB` gibt die Größe **pro Eingabedatei** in MiB an
+  (Standard 72).
 - `TABLEDIFF_MAX_REPORT_CHARS` gibt die Größe des **erzeugten HTML-Reports**
-  in Zeichen an (Standard 20.971.520).
+  in Zeichen an (Standard 62.914.560).
 
 Beide Werte müssen positive ganze Zahlen sein. Die Begrenzungen für die
 Tabellenstruktur und den JSON-Import gelten weiterhin. Die Größenangaben sind
@@ -226,21 +228,22 @@ WEB_USERNAME=tablediff WEB_PASSWORD='ein-langes-passwort' .venv/bin/python Docke
 
 Die Webversion begrenzt Uploads und Parser-Komplexität. Die Desktop- und
 CLI-Grenzen werden separat eingestellt. Die Web-Standardwerte stehen in
-`tablediff/web_limits.py` und `Docker/web_app.py` und lassen sich per
+`tablediff/core.py` und `Docker/web_app.py` und lassen sich per
 Umgebungsvariablen ändern:
 
 ```text
-MAX_UPLOAD_SIZE      gesamter Request, Standard und Docker Compose 33554432 Bytes,
-                     Helm 303554432 Bytes
-MAX_FILE_SIZE        einzelne Datei, Standard und Docker Compose 8388608 Bytes,
-                     Helm 83088608 Bytes
-MAX_TABLES_PER_FILE  Tabellen pro Datei, Standard und Docker Compose 1500,
-                     Helm 15000
-MAX_ROWS_PER_TABLE   Zeilen pro Tabelle, Standard, Docker Compose und Helm 50000
-MAX_CELLS_PER_TABLE  Zellen pro Tabelle, Standard, Docker Compose und Helm 100000
-MAX_CELL_CHARS       Zeichen pro Tabellenzelle, Standard, Docker Compose und Helm 4096
-MAX_REPORT_CHARS     Zeichen im erzeugten HTML-Report, Standard, Docker Compose und Helm 20971520
+MAX_UPLOAD_SIZE      gesamter Request einschließlich Multipart-Daten, 363 MiB (380633088 Bytes)
+MAX_FILE_SIZE        einzelne HTML-Datei oder Parameter-CSV, 72 MiB (75497472 Bytes)
+MAX_TABLES_PER_FILE  Tabellen pro HTML-Datei, 25560
+MAX_ROWS_PER_TABLE   Zeilen pro Tabelle, Standard, Docker Compose und Helm 150000
+MAX_CELLS_PER_TABLE  Zellen pro Tabelle, Standard, Docker Compose und Helm 300000
+MAX_CELL_CHARS       Zeichen pro Tabellenzelle, Standard, Docker Compose und Helm 12288
+MAX_REPORT_CHARS     Zeichen im erzeugten HTML-Report, Standard, Docker Compose und Helm 62914560
 ```
+
+Die Standardwerte für die Dateigrößen gelten auch für Docker Compose und Helm.
+Der Request bietet Platz für vier HTML-Dateien und die optionale Parameter-CSV
+mit jeweils bis zu 72 MiB.
 
 Setze `MAX_REPORT_CHARS` für die Webversion auf eine positive ganze Zahl.
 In Docker Compose steht der Wert unter `environment`. Nach einer Änderung
@@ -358,7 +361,7 @@ unsignierter Testbuild. Details stehen in der [Build-Anleitung](BUILD.md#windows
 Neue Releases sollen die Versionsnummer in `tablediff/metadata.py` erhöhen:
 
 ```python
-APP_VERSION = "1.0.3"
+APP_VERSION = "1.0.4"
 ```
 
 Weitere Details stehen in `RELEASE.md`.

@@ -19,6 +19,15 @@ class ParseLimits:
     max_cell_chars: int
 
 
+DEFAULT_PARSE_LIMITS = ParseLimits(
+    max_file_bytes=72 * 1024 * 1024,
+    max_tables=25560,
+    max_rows_per_table=150000,
+    max_cells_per_table=300000,
+    max_cell_chars=12288,
+)
+
+
 class ParseLimitError(ValueError):
     pass
 
