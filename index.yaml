@@ -2,8 +2,18 @@ apiVersion: v1
 entries:
   tablediffgenerator:
   - apiVersion: v2
+    appVersion: 1.0.6
+    created: "2026-12-14T21:55:51.5060904+01:00"
+    description: Web portal for comparing exported HTML table reports.
+    digest: d2b7c610396618d24f715a2579ccb621cbcac88b540002fac83c078a25349d27
+    name: tablediffgenerator
+    type: application
+    urls:
+    - tablediffgenerator-1.0.6.tgz
+    version: 1.0.6
+  - apiVersion: v2
     appVersion: 1.0.5
-    created: "2026-12-14T21:36:06.0889605+01:00"
+    created: "2026-12-14T21:55:51.5054722+01:00"
     description: Web portal for comparing exported HTML table reports.
     digest: a7aa812318d62efdb0c7c10ec9f13e1f336f5f3297ebe1a97ff03fc699a2814b
     name: tablediffgenerator
@@ -11,4 +21,4 @@ entries:
     urls:
     - tablediffgenerator-1.0.5.tgz
     version: 1.0.5
-generated: "2026-12-14T21:36:06.088416+01:00"
+generated: "2026-12-14T21:55:51.5042324+01:00"
