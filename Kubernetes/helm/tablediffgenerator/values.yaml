@@ -1,5 +1,5 @@
 # Definiert die Standardwerte für die Installation des Webportals.
-# Bereiche: Image und Replikate, Service und Ingress, Containergrenzen,
+# Bereiche: Image und Replikate, Service und Ingress, Webgrenzen für Rancher,
 #           Ressourcen, Rechte, temporärer Speicher, Anmeldung und Platzierung.
 replicaCount: 1
 
@@ -23,13 +23,16 @@ service:
 
 container:
   port: 8080
-  maxUploadSize: "380633088"
-  maxFileSize: "75497472"
-  maxTablesPerFile: "25560"
-  maxRowsPerTable: "150000"
-  maxCellsPerTable: "300000"
-  maxCellChars: "12288"
-  maxReportChars: "62914560"
+  # Alte Byte-Angaben maxUploadSize und maxFileSize haben bei Upgrades Vorrang.
+  maxUploadSizeMiB: 363
+  maxFileSizeMiB: 72
+  maxFiles: 4
+  maxTableMarkerChars: 128
+  maxTablesPerFile: 25560
+  maxRowsPerTable: 150000
+  maxCellsPerTable: 300000
+  maxCellChars: 12288
+  maxReportChars: 62914560
 
 ingress:
   enabled: false

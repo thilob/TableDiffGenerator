@@ -1,6 +1,6 @@
 {{- /*
 Erstellt das Deployment für die Webanwendung.
-Abschnitte: Pod-Auswahl, Image, Umgebungsvariablen, optionale Secret-Referenzen,
+Abschnitte: Pod-Auswahl, Image, Webgrenzen, optionale Secret-Referenzen,
             Healthchecks, Rechte, Ressourcen, temporäres Volume und Platzierung.
 */ -}}
 apiVersion: apps/v1
@@ -37,19 +37,23 @@ spec:
             - name: PORT
               value: {{ .Values.container.port | quote }}
             - name: MAX_UPLOAD_SIZE
-              value: {{ .Values.container.maxUploadSize | quote }}
+              value: {{ include "tablediffgenerator.limit" (list .Values.container "maxUploadSizeMiB") }}
             - name: MAX_FILE_SIZE
-              value: {{ .Values.container.maxFileSize | quote }}
+              value: {{ include "tablediffgenerator.limit" (list .Values.container "maxFileSizeMiB") }}
+            - name: MAX_FILES
+              value: {{ include "tablediffgenerator.limit" (list .Values.container "maxFiles") }}
+            - name: MAX_TABLE_MARKER_CHARS
+              value: {{ include "tablediffgenerator.limit" (list .Values.container "maxTableMarkerChars") }}
             - name: MAX_TABLES_PER_FILE
-              value: {{ .Values.container.maxTablesPerFile | quote }}
+              value: {{ include "tablediffgenerator.limit" (list .Values.container "maxTablesPerFile") }}
             - name: MAX_ROWS_PER_TABLE
-              value: {{ .Values.container.maxRowsPerTable | quote }}
+              value: {{ include "tablediffgenerator.limit" (list .Values.container "maxRowsPerTable") }}
             - name: MAX_CELLS_PER_TABLE
-              value: {{ .Values.container.maxCellsPerTable | quote }}
+              value: {{ include "tablediffgenerator.limit" (list .Values.container "maxCellsPerTable") }}
             - name: MAX_CELL_CHARS
-              value: {{ .Values.container.maxCellChars | quote }}
+              value: {{ include "tablediffgenerator.limit" (list .Values.container "maxCellChars") }}
             - name: MAX_REPORT_CHARS
-              value: {{ .Values.container.maxReportChars | quote }}
+              value: {{ include "tablediffgenerator.limit" (list .Values.container "maxReportChars") }}
             {{- if .Values.auth.enabled }}
             - name: WEB_USERNAME
               valueFrom:

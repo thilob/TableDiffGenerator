@@ -54,7 +54,7 @@ helm template tablediffgenerator Kubernetes/helm/tablediffgenerator -f Kubernete
 2. Starten Sie den Workflow [Build Release Assets](../.github/workflows/build-release-assets.yml) manuell und geben Sie die Versionsnummer ohne vorangestelltes `v` ein. Mit `platform: windows` erhalten Sie die Windows-EXE und das Quellarchiv. Mit `all` erstellen Sie zusätzlich die Pakete für Linux und macOS.
 3. Die Jobs für Linux und Windows prüfen die Versionsausgabe und die Berichtserstellung und führen die Reporttests aus. Der macOS-Job prüft die Versionsausgabe. Testen Sie die grafische Oberfläche zusätzlich auf den vorgesehenen Zielsystemen.
 4. Laden Sie unter **Artifacts** die gewünschten Archive und die zugehörigen SHA-256-Dateien herunter. Das Windows-Paket trägt den Namen `tablediffgenerator-windows-v<VERSION>.zip`. Für Linux und macOS lautet das Namensschema `tablediffgenerator-<plattform>-v<VERSION>.tar.gz`. Die Desktop-Pakete enthalten die README, die Lizenz, die technische Dokumentation, `source.tar.gz` sowie `third-party/CONTENTS.txt` und die Lizenzhinweise. Das separate Archiv `tablediffgenerator-source-v<VERSION>.zip` enthält den Quellcode für den lokalen Build.
-5. Prüfen Sie den Paketinhalt und die Zuordnung zum Quellcode anhand der [Freigabekriterien](IT-SICHERHEIT.md). Legen Sie nach der Freigabe den Git-Tag (z. B. `v1.0.4`) und das Release für den geprüften Commit separat an. Archivieren Sie die Quellen und Binärpakete gemeinsam.
+5. Prüfen Sie den Paketinhalt und die Zuordnung zum Quellcode anhand der [Freigabekriterien](IT-SICHERHEIT.md). Legen Sie nach der Freigabe den Git-Tag (z. B. `v1.0.5`) und das Release für den geprüften Commit separat an. Archivieren Sie die Quellen und Binärpakete gemeinsam.
 
 Wenn Sie die Windows-Paketierung ändern, gleichen Sie die [Quellen der Drittanbieterhinweise](../release_tools/windows-notices/ORIGINS.md) mit den tatsächlich verwendeten Komponenten ab.
 
@@ -64,3 +64,11 @@ Der [Container-Workflow](../.github/workflows/publish-container-package.yml) ver
 
 - Auf beiden Branches vergibt der Workflow die Tags `kubernetes-latest` und `kubernetes-<erste zwölf Zeichen des Commit-Hashes>`. Auf `main` erhält das Image zusätzlich den Tag `latest`.
 - Bei einem manuellen Start können Sie über `image_tag` einen weiteren Tag angeben. Dokumentieren Sie für die Veröffentlichung anhand des Digests, welches Image zum geprüften Versionsstand gehört.
+
+## Webversion für Docker und Rancher veröffentlichen
+
+1. Prüfen Sie die Übereinstimmung von `APP_VERSION`, Chart-Version und `appVersion`. Führen Sie die Tests und `helm lint` aus. Pushen Sie den geprüften Commit auf `main`.
+2. Starten Sie nach dem automatischen Image-Build den Container-Workflow auf demselben Commit manuell mit der Versionsnummer als `image_tag`. Prüfen Sie die Revision und den Digest in GHCR.
+3. Kopieren Sie das Chart in ein leeres Arbeitsverzeichnis. Setzen Sie in der Kopie unter `image` das Repository `ghcr.io/thilob/tablediffgenerator-web` und die Versionsnummer als Tag. Das Chart im Quellbaum behält seine lokalen Build-Vorgaben.
+4. Checken Sie den Branch `helm-charts` separat aus. Erstellen Sie das Paket mit `helm package CHARTKOPIE --destination KATALOG` im ausgecheckten Katalog und aktualisieren Sie dort mit `helm repo index KATALOG` den Index. Behalten Sie frühere Pakete bei und verwenden Sie für jede Veröffentlichung eine neue Version.
+5. Prüfen Sie das gerenderte Deployment und die enthaltene `questions.yaml`. Committen und pushen Sie das Paket und den Index auf `helm-charts`. Prüfen Sie den Abruf wie in der [README](../README.md#webportal-105) beschrieben.

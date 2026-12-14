@@ -3,6 +3,8 @@
 # Methoden von WebAppTests:
 #   - setUp
 #   - test_portal_offers_four_file_inputs
+#   - test_configured_form_limits
+#   - test_invalid_environment_limits
 #   - test_compare_accepts_four_files
 #   - test_compare_accepts_four_files_at_the_size_limit_with_parameters
 #   - test_compare_rejects_more_than_four_files
@@ -10,12 +12,13 @@
 #   - test_compare_accepts_parameter_csv
 #   - test_compare_enforces_configured_report_limit
 
+import os
 from io import BytesIO
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
-from Docker.web_app import MAX_FILES, app
+from Docker.web_app import MAX_FILES, app, get_int_env
 from tablediff import APP_VERSION
 
 
@@ -35,6 +38,26 @@ class WebAppTests(TestCase):
         self.assertEqual(4, page.count('name="files"'))
         self.assertIn('name="parameters"', page)
         self.assertIn(f"Webportal {APP_VERSION}", page)
+
+    @patch("Docker.web_app.MAX_FILES", 5)
+    @patch("Docker.web_app.MAX_TABLE_MARKER_CHARS", 3)
+    def test_configured_form_limits(self) -> None:
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertEqual(5, page.count('name="files"'))
+        self.assertIn('maxlength="3" value=""', page)
+        for count, marker, status in [(5, "abc", 200), (6, "abc", 400), (1, "abcd", 400)]:
+            with self.subTest(count=count, marker=marker):
+                uploads = [(BytesIO(b"<html></html>"), f"{i}.html") for i in range(count)]
+                response = self.client.post(
+                    "/compare", data={"files": uploads, "table_marker": marker}
+                )
+                self.assertEqual(status, response.status_code)
+
+    def test_invalid_environment_limits(self) -> None:
+        for value in ("0", "-1", "1.5", ""):
+            with self.subTest(value=value), patch.dict(os.environ, MAX_FILES=value):
+                with self.assertRaisesRegex(RuntimeError, "MAX_FILES"):
+                    get_int_env("MAX_FILES", 4)
 
     def test_compare_accepts_four_files(self) -> None:
         source = (PROJECT_ROOT / "testdata" / "tablediff_ui5_a.html").read_bytes()

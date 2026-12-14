@@ -1,5 +1,5 @@
 # Betreibt das Webportal mit dem veröffentlichten Image aus GHCR.
-# Dienst tablediff-web: Image-Abruf, Portfreigabe, Laufzeitgrenzen und Prozessrechte.
+# Dienst tablediff-web: Image-Abruf, Portfreigabe, Webgrenzen und Prozessrechte.
 services:
   tablediff-web:
     image: ghcr.io/thilob/tablediffgenerator-web:latest
@@ -13,6 +13,8 @@ services:
       GUNICORN_TIMEOUT: "120"
       GUNICORN_GRACEFUL_TIMEOUT: "30"
       GUNICORN_KEEP_ALIVE: "5"
+      MAX_FILES: "4"
+      MAX_TABLE_MARKER_CHARS: "128"
       MAX_UPLOAD_SIZE: "380633088"
       MAX_FILE_SIZE: "75497472"
       MAX_TABLES_PER_FILE: "25560"

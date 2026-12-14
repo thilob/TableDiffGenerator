@@ -1,8 +1,37 @@
 {{- /*
-Erzeugt gemeinsame Namen und Labels für die Kubernetes-Ressourcen.
+Erzeugt Namen und Labels und prüft die Webgrenzen für das Deployment.
 Vorlagen: tablediffgenerator.name, tablediffgenerator.fullname,
-          tablediffgenerator.labels, tablediffgenerator.selectorLabels.
+          tablediffgenerator.labels, tablediffgenerator.selectorLabels,
+          tablediffgenerator.limit.
 */ -}}
+{{- define "tablediffgenerator.limit" -}}
+{{- $container := index . 0 -}}
+{{- $key := index . 1 -}}
+{{- $bytesKey := trimSuffix "MiB" $key -}}
+{{- if hasKey $container $bytesKey -}}
+  {{- $key = $bytesKey -}}
+{{- end -}}
+{{- $value := index $container $key -}}
+{{- $raw := $value | toString -}}
+{{- if kindIs "float64" $value -}}
+  {{- $raw = toJson $value -}}
+{{- end -}}
+{{- $number := int64 $raw -}}
+{{- if or (not (regexMatch "^[1-9][0-9]*$" $raw)) (ne (toString $number) $raw) -}}
+  {{- fail (printf "container.%s muss eine positive ganze Zahl sein." $key) -}}
+{{- end -}}
+{{- if and (eq $key "maxFiles") (gt $number 998) -}}
+  {{- fail "container.maxFiles darf wegen des Multipart-Limits höchstens 998 sein." -}}
+{{- end -}}
+{{- if hasSuffix "MiB" $key -}}
+  {{- if gt $number 8796093022207 -}}
+    {{- fail (printf "container.%s ist für die Umrechnung in Bytes zu groß." $key) -}}
+  {{- end -}}
+  {{- $number = mul $number 1048576 -}}
+{{- end -}}
+{{- $number | quote -}}
+{{- end -}}
+
 {{- define "tablediffgenerator.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" -}}
 {{- end -}}

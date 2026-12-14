@@ -15,7 +15,7 @@ Führen Sie die Befehle mit relativen Pfaden im entpackten Projektordner aus. Be
 | Was liegt vor? | Vorgehen |
 | --- | --- |
 | Selbst erstellte EXE | Öffnen Sie im Projektordner das Verzeichnis `dist` und starten Sie `tablediffgenerator.exe` per Doppelklick. Die Datei enthält Python und die grafische Oberfläche. |
-| Windows-Paket im ZIP-Format | Sofern eine Prüfsumme vorliegt, vergleichen Sie diese mit der Ausgabe von `Get-FileHash .\tablediffgenerator-windows-v1.0.4.zip -Algorithm SHA256`. Passen Sie den Dateinamen an Ihre Version an. Entpacken Sie anschließend das Archiv und starten Sie `tablediffgenerator.exe`. |
+| Windows-Paket im ZIP-Format | Sofern eine Prüfsumme vorliegt, vergleichen Sie diese mit der Ausgabe von `Get-FileHash .\tablediffgenerator-windows-v1.0.5.zip -Algorithm SHA256`. Passen Sie den Dateinamen an Ihre Version an. Entpacken Sie anschließend das Archiv und starten Sie `tablediffgenerator.exe`. |
 | Quellcode | Führen Sie im Projektordner `python tablediffgenerator.py` aus. Sie benötigen Python ab Version 3.10 mit Tcl/Tk. Die grafische Oberfläche und die Kommandozeile kommen ohne zusätzliche pip-Pakete aus. Wie Sie eine eigene EXE erstellen, beschreibt die [lokale Build-Anleitung](BUILD-WINDOWS.md). |
 
 Sollte Windows eine fehlende Visual-C++-Laufzeit melden, wenden Sie sich bitte an Ihre IT-Abteilung. Sie kann die [x64-Laufzeit von Microsoft](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/) bereitstellen.
@@ -60,6 +60,18 @@ Mit `docker compose -f Docker/docker-compose.ghcr.yaml down` entfernen Sie den D
 
 ## Kubernetes
 
+Für die Installation aus dem veröffentlichten Helm-Repository benötigen Sie keinen lokalen Checkout. Das Paket 1.0.5 verwendet das GHCR-Image mit dem Tag `1.0.5`. Für Docker können Sie denselben Stand mit `docker pull ghcr.io/thilob/tablediffgenerator-web:1.0.5` beziehen und diesen Tag anstelle von `latest` in Compose eintragen.
+
+```bash
+helm repo add tablediff https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/
+helm repo update tablediff
+helm upgrade --install tablediffgenerator tablediff/tablediffgenerator --version 1.0.5 --namespace tablediff --create-namespace
+```
+
+Übergeben Sie bei einer Aktualisierung Ihre bisherigen Einstellungen mit `-f` und prüfen Sie insbesondere Image, Ingress und Anmeldung. Ältere Image-Tags in eigenen Werten überschreiben die Paketvorgabe.
+
+### Installation aus dem Quellcode
+
 Prüfen Sie mit `kubectl config current-context` und `kubectl cluster-info`, ob Sie mit dem vorgesehenen Cluster verbunden sind. Die folgenden Befehle verwenden das [Image aus GHCR](../Kubernetes/helm/tablediffgenerator/values-ghcr.yaml) und eignen sich auch für Rancher Server. Wenn Sie die Option `-f` samt Dateipfad weglassen, erwartet das Chart das Image `tablediffgenerator-web:local` auf den Knoten des Clusters.
 
 ```bash
@@ -85,21 +97,35 @@ Speichern Sie Ihre Anpassungen an den [Chart-Werten](../Kubernetes/helm/tabledif
 
 Wenn Sie zu einer früheren Version zurückkehren möchten, ermitteln Sie mit `helm history tablediffgenerator -n tablediff` die zuletzt freigegebene Revision. Setzen Sie deren Nummer im Befehl `helm rollback tablediffgenerator REVISION -n tablediff` ein. Prüfen Sie anschließend den Digest des Images und den Status der Anwendung. Mit `helm uninstall tablediffgenerator -n tablediff` entfernen Sie das Release.
 
+### Grenzwerte in Rancher ändern
+
+Fügen Sie in Rancher unter **Apps → Repositories** die Adresse `https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/` als HTTP-Helm-Repository hinzu. Wählen Sie unter **Apps → Charts** das Chart **tablediffgenerator** ab Version 1.0.5. Die [questions.yaml](../Kubernetes/helm/tablediffgenerator/questions.yaml) muss im Chart-Paket enthalten sein. Verwenden Sie für die beiden neuen Grenzen zur Dateianzahl und Suchbegriffslänge ein Web-Image mit dieser Änderung.
+
+Öffnen Sie in Rancher unter **Apps → Installed Apps** das Menü der Anwendung und wählen Sie **Edit/Upgrade**. Wählen Sie die passende Chart-Version. Ändern Sie die Zahlenfelder in den Gruppen **Upload**, **Tabellenverarbeitung** und **Bericht** und führen Sie das Upgrade aus. Prüfen Sie nach dem Rollout die Anzahl der Dateifelder im Webportal.
+
+Bei älteren Releases haben explizit gesetzte Byte-Werte in `container.maxUploadSize` und `container.maxFileSize` Vorrang. Um auf die MiB-Felder umzustellen, übertragen Sie die bisherigen Werte geteilt durch 1.048.576 in die neuen Felder und entfernen Sie die alten Schlüssel einmalig aus den Release-Werten. Behalten Sie für exakte Größen unterhalb eines MiB oder mit gebrochenen MiB die Byte-Werte bei.
+
 ## Grenzen und Betrieb
 
 Die Desktop-Anwendung erlaubt standardmäßig 72 MiB je Eingabedatei (`TABLEDIFF_MAX_INPUT_MIB`) und 62.914.560 Zeichen je Bericht (`TABLEDIFF_MAX_REPORT_CHARS`). Wenn Sie diese Grenzen anpassen möchten, weisen Sie den Umgebungsvariablen vor dem Start positive ganze Zahlen zu. Berücksichtigen Sie bei der Speicherplanung auch die Eingabedateien und die eingelesenen Tabellen.
 
+Ändern Sie für Docker die Werte unter `services.tablediff-web.environment` in der [lokalen Compose-Datei](../Docker/docker-compose.yaml) oder der [GHCR-Variante](../Docker/docker-compose.ghcr.yaml). Bauen Sie das lokale Image nach der Codeänderung einmal mit `docker compose -f Docker/docker-compose.yaml up -d --build` neu. Für spätere Änderungen an den Grenzwerten genügt `up -d` mit der jeweiligen Compose-Datei.
+
+Alle Webgrenzen erfordern positive ganze Zahlen. Compose verwendet Bytes für die Größen, Rancher und Helm verwenden MiB. Das Formular reserviert zwei der 1.000 Multipart-Felder für CSV und Suchbegriff. Daher sind höchstens 998 HTML-Dateifelder möglich. Bei weniger als neun erlaubten Zeichen müssen Sie den Suchbegriff selbst eingeben.
+
 | Web-Variable | Helm unter `container` | Standard |
 | --- | --- | --- |
-| `MAX_UPLOAD_SIZE` | `maxUploadSize` | 380633088 Bytes inkl. Multipart |
-| `MAX_FILE_SIZE` | `maxFileSize` | 75497472 Bytes je HTML oder CSV |
+| `MAX_UPLOAD_SIZE` | `maxUploadSizeMiB` | 380633088 Bytes (363 MiB) inkl. Multipart |
+| `MAX_FILE_SIZE` | `maxFileSizeMiB` | 75497472 Bytes (72 MiB) je HTML oder CSV |
+| `MAX_FILES` | `maxFiles` | 4 HTML-Dateien |
+| `MAX_TABLE_MARKER_CHARS` | `maxTableMarkerChars` | 128 Zeichen |
 | `MAX_TABLES_PER_FILE` | `maxTablesPerFile` | 25560 |
 | `MAX_ROWS_PER_TABLE` | `maxRowsPerTable` | 150000 |
 | `MAX_CELLS_PER_TABLE` | `maxCellsPerTable` | 300000 |
 | `MAX_CELL_CHARS` | `maxCellChars` | 12288 |
 | `MAX_REPORT_CHARS` | `maxReportChars` | 62914560 |
 
-Stimmen Sie die Größenbeschränkungen von Proxy und Ingress mit der maximalen Uploadgröße ab. Erstellen Sie nach einer Änderung den Container neu oder aktualisieren Sie das Helm-Release.
+Die Gesamtgrenze bleibt bei Änderungen der Dateianzahl oder Einzelgröße unabhängig. Für fünf HTML-Dateien und eine CSV mit je 72 MiB ergeben sich mit 3 MiB Reserve 435 MiB (456130560 Bytes). Stimmen Sie Proxy, Ingress, temporären Speicher und Arbeitsspeicher auf die erwartete Last ab.
 
 Gunicorn verwendet standardmäßig einen Worker mit vier Threads. Über `GUNICORN_WORKERS`, `GUNICORN_THREADS`, `GUNICORN_TIMEOUT`, `GUNICORN_GRACEFUL_TIMEOUT` und `GUNICORN_KEEP_ALIVE` können Sie die Parallelität und die Zeitlimits anpassen. Wenn Sie Basic Auth verwenden, stellen Sie `WEB_USERNAME` und `WEB_PASSWORD` gemeinsam über die geschützte Betriebsumgebung bereit.
 

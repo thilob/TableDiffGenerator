@@ -1,6 +1,6 @@
 # TableDiffGenerator
 
-Mit TableDiffGenerator können Sie die Feldwerte aus bis zu vier HTML-Berichten miteinander vergleichen und anhand einer CSV-Datei auf vorgegebene Sollwerte prüfen. Der interaktive Vergleichsbericht kennzeichnet Übereinstimmungen, Abweichungen und fehlende Werte. Sie können die Ergebnisse als PDF oder CSV ausgeben und Ihre Prüfvermerke separat als JSON-Datei speichern.
+Mit TableDiffGenerator können Sie die Feldwerte aus standardmäßig bis zu vier HTML-Berichten miteinander vergleichen und anhand einer CSV-Datei auf vorgegebene Sollwerte prüfen. Der interaktive Vergleichsbericht kennzeichnet Übereinstimmungen, Abweichungen und fehlende Werte. Sie können die Ergebnisse als PDF oder CSV ausgeben und Ihre Prüfvermerke separat als JSON-Datei speichern.
 
 Wenn Sie iTM-Codeplugs vergleichen möchten, öffnen Sie jeden Codeplug in CPS Plus und wählen Sie **Datei → Export → Benutzerbericht** (Strg+J). TableDiffGenerator erkennt die zugehörigen Tabellen standardmäßig an der Kennung `Codeplug\`.
 
@@ -17,6 +17,17 @@ python tablediffgenerator.py
 Eine eigene Windows-Version erstellen Sie mit `.\build-windows.bat`. Beim ersten Durchlauf lädt pip die erforderlichen Werkzeuge herunter. Anschließend können Sie die Anwendung mit `.\dist\tablediffgenerator.exe` starten. Wie Sie die EXE auch ohne Internetzugang erstellen, erfahren Sie in der [Anleitung zum lokalen Windows-Build](technische-Dokumentation/BUILD-WINDOWS.md).
 
 Für einen ersten Vergleich wählen Sie im Ordner `testdata` die beiden HTML-Dateien und `parameters.csv` aus. In der Tabelle `Codeplug\General` können Sie das Ergebnis an zwei Feldern nachvollziehen. Bei `Parameter 01-001` stimmen beide Werte mit der Vorgabe überein. Bei `Parameter 01-002` weicht der Wert der zweiten Datei davon ab.
+
+## Webportal 1.0.5
+
+Die Webversion bietet neun einstellbare Grenzen für Uploads, Tabellen und Berichte. In Rancher bearbeiten Sie die Werte über das App-Formular. Bei Docker Compose stehen sie unter `environment`. Die [Installationsanleitung](technische-Dokumentation/INSTALLATION.md#kubernetes) beschreibt die Aktualisierung und den Umgang mit älteren Byte-Werten.
+
+```bash
+docker pull ghcr.io/thilob/tablediffgenerator-web:1.0.5
+helm repo add tablediff https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/
+helm repo update tablediff
+helm pull tablediff/tablediffgenerator --version 1.0.5
+```
 
 ## Dokumentation
 

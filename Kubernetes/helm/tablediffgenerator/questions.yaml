@@ -1,0 +1,76 @@
+# Definiert die Eingabefelder für die Rancher-App.
+# Abschnitte: Upload, Tabellenverarbeitung und Bericht.
+questions:
+- variable: container.maxUploadSizeMiB
+  label: "Gesamter Upload (MiB)"
+  description: "Inklusive Parameter-CSV und Multipart-Daten."
+  group: "Upload"
+  type: int
+  default: 363
+  required: true
+  min: 1
+- variable: container.maxFileSizeMiB
+  label: "Größe je Datei (MiB)"
+  description: "Gilt für jede HTML-Datei und die optionale CSV-Datei."
+  group: "Upload"
+  type: int
+  default: 72
+  required: true
+  min: 1
+- variable: container.maxFiles
+  label: "Anzahl der HTML-Dateien"
+  description: "Bestimmt die Zahl der Dateifelder. Die CSV zählt separat."
+  group: "Upload"
+  type: int
+  default: 4
+  required: true
+  min: 1
+  max: 998
+- variable: container.maxTableMarkerChars
+  label: "Zeichen im Tabellen-Suchbegriff"
+  description: "Bei weniger als neun Zeichen bleibt die Vorgabe leer."
+  group: "Tabellenverarbeitung"
+  type: int
+  default: 128
+  required: true
+  min: 1
+- variable: container.maxTablesPerFile
+  label: "Tabellen je Datei"
+  description: "Begrenzt die Anzahl der HTML-Tabellen pro Datei."
+  group: "Tabellenverarbeitung"
+  type: int
+  default: 25560
+  required: true
+  min: 1
+- variable: container.maxRowsPerTable
+  label: "Zeilen je Tabelle"
+  description: "Begrenzt die Zeilen jeder einzelnen Tabelle."
+  group: "Tabellenverarbeitung"
+  type: int
+  default: 150000
+  required: true
+  min: 1
+- variable: container.maxCellsPerTable
+  label: "Zellen je Tabelle"
+  description: "Zählt die Zellen aller Zeilen einer Tabelle zusammen."
+  group: "Tabellenverarbeitung"
+  type: int
+  default: 300000
+  required: true
+  min: 1
+- variable: container.maxCellChars
+  label: "Zeichen je Zelle"
+  description: "Begrenzt die Textlänge in einer einzelnen Zelle."
+  group: "Tabellenverarbeitung"
+  type: int
+  default: 12288
+  required: true
+  min: 1
+- variable: container.maxReportChars
+  label: "Zeichen im Bericht"
+  description: "Gilt für den gesamten erzeugten HTML-Bericht."
+  group: "Bericht"
+  type: int
+  default: 62914560
+  required: true
+  min: 1

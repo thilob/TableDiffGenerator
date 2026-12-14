@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Nimmt HTML- und CSV-Uploads entgegen und liefert das Flask-Portal samt Report.
-# Konfiguration und Formular: get_int_env, render_portal.
+# Konfiguration und Formular mit einstellbaren Webgrenzen: get_int_env, render_portal.
 # Zugriff und Antwortheader: auth_required_response, require_basic_auth,
 #                           add_security_headers.
 # Fehlerbehandlung: handle_too_large, handle_parse_limit, handle_value_error.
@@ -35,9 +35,7 @@ from tablediff.report import MAX_REPORT_CHARS as DEFAULT_MAX_REPORT_CHARS  # noq
 from tablediff.web_limits import DEFAULT_WEB_PARSE_LIMITS  # noqa: E402
 
 
-MAX_FILES = 4
 MULTIPART_OVERHEAD_BYTES = 3 * 1024 * 1024
-MAX_TABLE_MARKER_CHARS = 128
 ALLOWED_EXTENSIONS = {".html", ".htm"}
 REPORT_JS_HASH = base64.b64encode(hashlib.sha256(REPORT_JS.encode()).digest()).decode()
 AUTH_USERNAME = os.environ.get("WEB_USERNAME")
@@ -59,6 +57,8 @@ def get_int_env(name: str, default: int, minimum: int = 1) -> int:
     return value
 
 
+MAX_FILES = get_int_env("MAX_FILES", 4)
+MAX_TABLE_MARKER_CHARS = get_int_env("MAX_TABLE_MARKER_CHARS", 128)
 UPLOAD_LIMITS = ParseLimits(
     max_file_bytes=get_int_env(
         "MAX_FILE_SIZE", DEFAULT_WEB_PARSE_LIMITS.max_file_bytes
@@ -77,6 +77,10 @@ UPLOAD_LIMITS = ParseLimits(
 
 
 app = Flask(__name__)
+# Jedes Dateifeld sowie CSV und Suchbegriff belegen je einen Multipart-Teil.
+if MAX_FILES + 2 > app.config["MAX_FORM_PARTS"]:
+    raise RuntimeError(f"MAX_FILES darf höchstens {app.config['MAX_FORM_PARTS'] - 2} sein.")
+
 # The optional parameter CSV has the same size limit as an HTML input.
 app.config["MAX_CONTENT_LENGTH"] = get_int_env(
     "MAX_UPLOAD_SIZE",
@@ -228,7 +232,8 @@ PORTAL_TEMPLATE = """
                     </div>
                     <div>
                         <label for="table-marker">Tabellen-Suchbegriff</label>
-                        <input id="table-marker" name="table_marker" type="text" value="{{ table_marker }}">
+                        <input id="table-marker" name="table_marker" type="text" required
+                               maxlength="{{ max_marker_chars }}" value="{{ table_marker }}">
                     </div>
                 </div>
                 <div class="actions">
@@ -248,7 +253,10 @@ def render_portal(error: str | None = None) -> str:
         PORTAL_TEMPLATE,
         app_name=APP_NAME,
         app_version=APP_VERSION,
-        table_marker=DEFAULT_TABLE_MARKER,
+        table_marker=(
+            DEFAULT_TABLE_MARKER if len(DEFAULT_TABLE_MARKER) <= MAX_TABLE_MARKER_CHARS else ""
+        ),
+        max_marker_chars=MAX_TABLE_MARKER_CHARS,
         max_files=MAX_FILES,
         error=error,
     )
