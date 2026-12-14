@@ -15,7 +15,7 @@ Führen Sie die Befehle mit relativen Pfaden im entpackten Projektordner aus. Be
 | Was liegt vor? | Vorgehen |
 | --- | --- |
 | Selbst erstellte EXE | Öffnen Sie im Projektordner das Verzeichnis `dist` und starten Sie `tablediffgenerator.exe` per Doppelklick. Die Datei enthält Python und die grafische Oberfläche. |
-| Windows-Paket im ZIP-Format | Sofern eine Prüfsumme vorliegt, vergleichen Sie diese mit der Ausgabe von `Get-FileHash .\tablediffgenerator-windows-v1.0.5.zip -Algorithm SHA256`. Passen Sie den Dateinamen an Ihre Version an. Entpacken Sie anschließend das Archiv und starten Sie `tablediffgenerator.exe`. |
+| Windows-Paket im ZIP-Format | Sofern eine Prüfsumme vorliegt, vergleichen Sie diese mit der Ausgabe von `Get-FileHash .\tablediffgenerator-windows-v1.0.6.zip -Algorithm SHA256`. Passen Sie den Dateinamen an Ihre Version an. Entpacken Sie anschließend das Archiv und starten Sie `tablediffgenerator.exe`. |
 | Quellcode | Führen Sie im Projektordner `python tablediffgenerator.py` aus. Sie benötigen Python ab Version 3.10 mit Tcl/Tk. Die grafische Oberfläche und die Kommandozeile kommen ohne zusätzliche pip-Pakete aus. Wie Sie eine eigene EXE erstellen, beschreibt die [lokale Build-Anleitung](BUILD-WINDOWS.md). |
 
 Sollte Windows eine fehlende Visual-C++-Laufzeit melden, wenden Sie sich bitte an Ihre IT-Abteilung. Sie kann die [x64-Laufzeit von Microsoft](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/) bereitstellen.
@@ -62,12 +62,12 @@ Mit `docker compose -f Docker/docker-compose.ghcr.yaml down` entfernen Sie den D
 
 Wenn Sie Rancher verwenden, können Sie die Anwendung [direkt in der Oberfläche installieren und aktualisieren](#grenzwerte-in-rancher-ändern). Die folgenden Helm-Befehle sind dafür nicht erforderlich.
 
-Für die Installation aus dem veröffentlichten Helm-Repository benötigen Sie keinen lokalen Checkout. Das Paket 1.0.5 verwendet das GHCR-Image mit dem Tag `1.0.5`. Für Docker können Sie denselben Stand mit `docker pull ghcr.io/thilob/tablediffgenerator-web:1.0.5` beziehen und diesen Tag anstelle von `latest` in Compose eintragen.
+Für die Installation aus dem veröffentlichten Helm-Repository benötigen Sie keinen lokalen Checkout. Das Paket 1.0.6 verwendet das GHCR-Image mit dem Tag `1.0.6`. Für Docker können Sie denselben Stand mit `docker pull ghcr.io/thilob/tablediffgenerator-web:1.0.6` beziehen und diesen Tag anstelle von `latest` in Compose eintragen.
 
 ```bash
 helm repo add tablediff https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/
 helm repo update tablediff
-helm upgrade --install tablediffgenerator tablediff/tablediffgenerator --version 1.0.5 --namespace tablediff --create-namespace
+helm upgrade --install tablediffgenerator tablediff/tablediffgenerator --version 1.0.6 --namespace tablediff --create-namespace
 ```
 
 Übergeben Sie bei einer Aktualisierung Ihre bisherigen Einstellungen mit `-f` und prüfen Sie insbesondere Image, Ingress und Anmeldung. Ältere Image-Tags in eigenen Werten überschreiben die Paketvorgabe.
@@ -105,16 +105,36 @@ Wenn Sie zu einer früheren Version zurückkehren möchten, ermitteln Sie mit `h
 
 1. Öffnen Sie in Rancher den gewünschten Cluster und wählen Sie **Apps → Repositories → Create**.
 2. Geben Sie als Namen `tablediffgenerator` ein. Wählen Sie ein Helm-Repository über HTTP(S) und tragen Sie `https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/` ein. Das öffentliche Repository benötigt keine Anmeldung.
-3. Speichern Sie mit **Create**. Prüfen Sie unter **Apps → Charts**, ob **tablediffgenerator** in Version `1.0.5` verfügbar ist. Das Hinzufügen des Repositorys allein ändert keine laufende Installation.
+3. Speichern Sie mit **Create**. Prüfen Sie unter **Apps → Charts**, ob **tablediffgenerator** in Version `1.0.6` verfügbar ist. Das Hinzufügen des Repositorys allein ändert keine laufende Installation.
 
 **Installation oder Aktualisierung**
 
 - **Erstinstallation** – Öffnen Sie unter **Apps → Charts** das Chart **tablediffgenerator** und wählen Sie **Install**. Legen Sie den Release-Namen und den Namespace fest.
-- **Bestehende Installation** – Öffnen Sie unter **Apps → Installed Apps** im bisherigen Namespace das Menü **⋮ → Edit/Upgrade** des vorhandenen Releases. Wählen Sie die Chart-Version `1.0.5` und prüfen Sie, ob das Image `ghcr.io/thilob/tablediffgenerator-web:1.0.5` verwendet wird. Ein früher gesetzter Image-Tag kann die Vorgabe überschreiben.
+- **Bestehende Installation** – Öffnen Sie unter **Apps → Installed Apps** im bisherigen Namespace das Menü **⋮ → Edit/Upgrade** des vorhandenen Releases. Wählen Sie die Chart-Version `1.0.6` und prüfen Sie, ob das Image `ghcr.io/thilob/tablediffgenerator-web:1.0.6` verwendet wird. Ein früher gesetzter Image-Tag kann die Vorgabe überschreiben.
 
 Stellen Sie die neun Zahlenfelder in den Gruppen **Upload**, **Tabellenverarbeitung** und **Bericht** ein. Das veröffentlichte Chart enthält dafür die [questions.yaml](../Kubernetes/helm/tablediffgenerator/questions.yaml). Prüfen Sie Ingress und Anmeldung und bestätigen Sie mit **Install** oder **Upgrade**. Prüfen Sie nach dem Rollout die Version unter `/healthz` und die Anzahl der Dateifelder im Webportal.
 
 Bei älteren Releases haben explizit gesetzte Byte-Werte in `container.maxUploadSize` und `container.maxFileSize` Vorrang. Um auf die MiB-Felder umzustellen, übertragen Sie die bisherigen Werte geteilt durch 1.048.576 in die neuen Felder und entfernen Sie die alten Schlüssel einmalig aus den Release-Werten. Behalten Sie für exakte Größen unterhalb eines MiB oder mit gebrochenen MiB die Byte-Werte bei.
+
+#### Neue Versionen erkennen und automatisch installieren
+
+Öffnen Sie **Apps → Installed Apps** und prüfen Sie die Spalte **Upgradable**. Wenn eine erwartete Version fehlt, wählen Sie unter **Apps → Repositories** den Katalog `tablediffgenerator` aus und klicken Sie auf **Refresh**. Warten Sie auf den Status **Active**. Damit aktualisieren Sie den Katalog. Das installierte Release bleibt bis zum Upgrade unverändert. Prüfen Sie vor der Auswahl die Quelle, da Rancher auch gleichnamige Charts anderer eingebundener Repositorys berücksichtigen kann. [Rancher-Dokumentation zu Helm-Katalogen](https://ranchermanager.docs.rancher.com/how-to-guides/new-user-guides/helm-charts-in-rancher/)
+
+Für automatische Patch-Upgrades können Sie [Fleet HelmOps](https://fleet.rancher.io/how-tos-for-users/helm-ops) einsetzen, sofern Ihre Fleet-Installation die Ressource `HelmOp` unterstützt. Der folgende Ausschnitt zeigt die Einstellungen innerhalb von `spec` eines HelmOp für eine Testinstallation. Legen Sie den Fleet-Arbeitsbereich und die Zielcluster vorab fest.
+
+```yaml
+pollingInterval: 1h
+namespace: tablediff-test
+helm:
+  releaseName: tablediffgenerator-test
+  repo: https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/
+  chart: tablediffgenerator
+  version: "1.0.x"
+```
+
+Fleet prüft stündlich, ob eine neuere passende Chart-Version vorliegt, und installiert sie in den ausgewählten Clustern. Der Bereich umfasst beispielsweise 1.0.7, schließt 1.1.0 aber aus. Übernehmen Sie eigene Grenzwerte, Ingress und Anmeldung in `helm.values`. Lassen Sie den Image-Tag offen, damit jedes veröffentlichte Chart sein passendes Image verwendet.
+
+Testen Sie die Umstellung zuerst in einem separaten Namespace. Verwalten Sie ein bestehendes Release erst nach geplanter Übergabe über Fleet. Parallele Änderungen über das Rancher-App-Formular können beim nächsten Abgleich verloren gehen. Für eine manuelle Freigabe im Produktivbetrieb können Sie die Version fest vorgeben und erst nach dem Test anheben.
 
 #### Wenn Rancher das Upgrade nicht anbietet
 
@@ -128,7 +148,7 @@ helm list --all-namespaces
 Das Beispiel gilt für das Release `tablediffgenerator` im Namespace `tablediff`. [Helm übernimmt mit `--reset-then-reuse-values`](https://helm.sh/docs/helm/helm_upgrade/) die bisherigen eigenen Einstellungen auf Basis der neuen Chart-Vorgaben. Der Befehl setzt das Image ausdrücklich auf die veröffentlichte Version. Passen Sie die Image-Angaben an, wenn Sie eine eigene Registry verwenden.
 
 ```bash
-helm upgrade tablediffgenerator tablediffgenerator --repo https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/ --namespace tablediff --version 1.0.5 --reset-then-reuse-values --set-string image.repository=ghcr.io/thilob/tablediffgenerator-web,image.tag=1.0.5 --wait
+helm upgrade tablediffgenerator tablediffgenerator --repo https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/ --namespace tablediff --version 1.0.6 --reset-then-reuse-values --set-string image.repository=ghcr.io/thilob/tablediffgenerator-web,image.tag=1.0.6 --wait
 helm status tablediffgenerator --namespace tablediff
 ```
 
@@ -164,22 +184,30 @@ In der Desktop-Anwendung und im Webportal können Sie eine CSV-Datei mit Sollwer
 python tablediffgenerator.py testdata/tablediff_ui5_a.html testdata/tablediff_ui5_b.html --parameters testdata/parameters.csv -o vergleich.html
 ```
 
-Speichern Sie die CSV-Datei in UTF-8 mit zwei kommagetrennten Spalten ohne Kopfzeile. Tragen Sie in die erste Spalte den Tabellennamen und die Feldbezeichnung aus dem Bericht ein, getrennt durch einen Schrägstrich (`/`). Die zweite Spalte enthält den Sollwert. Schließen Sie Werte, die ein Komma enthalten, in Anführungszeichen ein.
+Speichern Sie die CSV-Datei in UTF-8 ohne Kopfzeile. Die drei Spalten enthalten Tabellenname, Feldbezeichnung und Sollwert. Verwenden Sie durchgehend Komma, Semikolon oder Tabulator als Trennzeichen. Schließen Sie Felder, die das Trennzeichen enthalten, in doppelte Anführungszeichen ein.
 
 ```csv
-Codeplug\General/Parameter 01-001,8286
-Codeplug\General/Parameter 01-002,Open 22
+General,Parameter 01-001,8286
+General,Parameter 01-002,Open 22
 ```
+
+Die vorangestellte Tabellenkennung `Codeplug\` können Sie weglassen. Leerzeichen am Anfang und Ende der ersten beiden Spalten werden ignoriert. Schrägstriche in Feldbezeichnungen wie `RUA/RUI` bleiben erhalten. Ältere Dateien mit zwei Spalten im Format `Tabellenname/Feldbezeichnung,Sollwert` können Sie weiterhin verwenden.
 
 Findet die Anwendung einen passenden Schlüssel, zeigt sie in der betreffenden Zeile den Sollwert und die Kennzeichnung **Parameter** an. Die Kennzeichnung ist grün, wenn die aufbereiteten Werte aller HTML-Dateien genau mit der Vorgabe übereinstimmen. Dabei berücksichtigt die Anwendung auch die Groß- und Kleinschreibung. Fehlt ein Wert oder weicht er ab, erscheint die Kennzeichnung rot und die betroffenen Zellen erhalten einen Rahmen. Ein vorhandenes, leeres Feld kann mit einem leeren Sollwert übereinstimmen.
 
-Mit **Parameter** beschränken Sie die Ansicht auf Zeilen mit einer Sollwertvorgabe. Die Filter **Diff** und **Prüfstatus** können Sie zusätzlich anwenden. Am Ende des Berichts finden Sie die CSV-Schlüssel, denen die Anwendung kein Feld zuordnen konnte.
+**Wiederholte Felder.** Der Bericht nummeriert gleichnamige Felder innerhalb einer Tabelle in Lesereihenfolge, etwa `Modus [1]` und `Modus [2]`. Für einen einheitlichen Sollwert genügt eine CSV-Zeile. Auch mehrere identische Vorgaben gelten gemeinsam für alle Vorkommen.
+
+Wechselt der Sollwert, tragen Sie jedes Vorkommen in derselben Reihenfolge wie in den HTML-Dateien ein. Bei zweimal `Aktivieren` und danach `Deaktivieren` benötigen Sie drei Zeilen. Fehlt ein Eintrag in der Mitte, verschiebt sich die Zuordnung der folgenden Vorkommen dieses Felds. Zusätzliche HTML-Vorkommen über die gemischte Sollwertfolge hinaus bleiben ohne Sollwertprüfung.
+
+**Parameter** allein zeigt alle Zeilen mit einer Sollwertvorgabe. Sind **Diff** und **Parameter** gleichzeitig aktiv, sehen Sie alle abweichenden und fehlenden Zeilen sowie alle Zeilen mit Sollwert. Auch übereinstimmende Werte mit Sollwert bleiben sichtbar. Am Ende des Berichts finden Sie die CSV-Schlüssel, denen die Anwendung kein Feld zuordnen konnte.
 
 ## Ergebnis exportieren
 
 Wählen Sie **Als PDF exportieren**, um den Druckdialog des Browsers zu öffnen. Dort können Sie den Bericht als PDF speichern. Mit **Als CSV exportieren** erhalten Sie eine UTF-8-Datei mit Semikolon als Trennzeichen. Sie enthält den Tabellennamen, die Feldbezeichnung, den Vergleichsstatus und die Werte der Eingabedateien. Die Sollwertspalte und die Prüfvermerke sind im CSV-Export nicht enthalten.
 
-Für jede Tabelle können Sie die Filter **Übereinstimmungen**, **Abweichungen**, **Fehlende** und **Diff** kombinieren. Sobald eine Zeile mindestens einem der ausgewählten Kriterien entspricht, bleibt sie sichtbar. Über **Prüfstatus** und **Parameter** können Sie die Auswahl weiter eingrenzen.
+Beim Aktivieren von **Diff** oder **Parameter** klappen alle Tabellen auf. Das gilt auch für **Diff** in einer einzelnen Tabelle. Sie können die Tabellen danach wieder zuklappen, ohne die Filter zu ändern.
+
+Für jede Tabelle können Sie die Filter **Übereinstimmungen**, **Abweichungen**, **Fehlende** und **Diff** kombinieren. Eine Zeile bleibt sichtbar, wenn sie mindestens einem der ausgewählten Kriterien entspricht. Bei aktivem **Diff** ergänzt **Parameter** die Auswahl um alle Zeilen mit Sollwert. Ohne **Diff** beschränkt **Parameter** die Auswahl auf Zeilen mit Sollwert. Der **Prüfstatus** grenzt das Ergebnis in beiden Fällen weiter ein.
 
 Wenn Sie die Filter im Kopf des Berichts ändern, übernimmt jede Tabelle diese Auswahl. Die Schaltflächen an den einzelnen Tabellen zeigen die jeweils aktiven Filter an. Das Inhaltsverzeichnis ist beim Öffnen des Berichts zunächst eingeklappt.
 

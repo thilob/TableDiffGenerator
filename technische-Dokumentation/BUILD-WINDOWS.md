@@ -30,7 +30,7 @@ if ($LASTEXITCODE) { throw 'Windows-Build fehlgeschlagen' }
 .\dist\tablediffgenerator.exe --version
 ```
 
-Nach einem erfolgreichen Durchlauf meldet das Skript `Fertig.` Die anschließende Versionsabfrage sollte für den hier beschriebenen Stand `TableDiffGenerator 1.0.5` ergeben. Die maßgebliche Versionsnummer finden Sie in [metadata.py](../tablediff/metadata.py).
+Nach einem erfolgreichen Durchlauf meldet das Skript `Fertig.` Die anschließende Versionsabfrage sollte für den hier beschriebenen Stand `TableDiffGenerator 1.0.6` ergeben. Die maßgebliche Versionsnummer finden Sie in [metadata.py](../tablediff/metadata.py).
 
 | Arbeitsschritt | Ausführung im Projekt |
 | --- | --- |

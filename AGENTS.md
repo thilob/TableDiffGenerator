@@ -9,6 +9,7 @@ erhalte vorhandene Änderungen im Arbeitsbaum.
   Nenne die Aufgabe der Datei und liste ihre Klassen, Funktionen und Methoden
   auf. Bei Skripten und Vorlagen ohne eigene Funktionen nenne die Schritte
   oder Abschnitte. Shebang und SPDX-Hinweis stehen vor dem Block.
+  Verwende bei Kommentaren, auch bei Github-Commits, immer die deutsche sprache.
 - `tablediffgenerator.py` ist der Desktop-Einstiegspunkt und wird von
   PyInstaller gebündelt.
   Ohne Argumente startet die Tk-GUI aus `tablediff/gui.py`, mit Argumenten

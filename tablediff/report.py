@@ -2,7 +2,8 @@
 # Vergleicht geparste Tabellen mit Sollwerten und erzeugt den HTML-Report.
 # Größenbegrenzung: desktop_limit und ReportParts mit __init__, append,
 #                   extend und render.
-# Sollwerte und Prüfvermerke: read_parameters, review_id, matching_review_filename.
+# Sollwerte: parameter_delimiter und read_parameters für drei oder zwei Spalten.
+# Prüfvermerke: review_id, review_rows, matching_review_filename.
 # HTML-Ausgabe: build_report_html, render_summary_metrics, render_row.
 # Lokales Speichern mit atomarem Dateiaustausch: build_report.
 
@@ -25,6 +26,7 @@ from .core import (
     DEFAULT_PARSE_LIMITS as DESKTOP_PARSE_LIMITS,
     ParseLimitError,
     ParseLimits,
+    RowKey,
     make_anchor,
     ordered_union,
     parse_codeplug_tables,
@@ -78,7 +80,30 @@ def review_id(value: object) -> str:
     return sha256(encoded.encode("ascii")).hexdigest()
 
 
-def read_parameters(path: Path, max_bytes: int) -> dict[str, str]:
+def review_rows(rows: OrderedDict[RowKey, str]) -> object:
+    # Bisherige Vergleichs-IDs bei eindeutigen Feldnamen beibehalten.
+    if any(number > 1 for _, number in rows):
+        return list(rows.items())
+    return {field: value for (field, _), value in rows.items()}
+
+
+def parameter_delimiter(source: io.StringIO) -> str:
+    legacy = None
+    for delimiter in (",", ";", "\t"):
+        source.seek(0)
+        reader = csv.reader(source, delimiter=delimiter, strict=True)
+        try:
+            row = next((row for row in reader if row), [])
+        except csv.Error:
+            continue
+        if len(row) == 3:
+            return delimiter
+        if len(row) == 2 and "/" in row[0] and legacy is None:
+            legacy = delimiter
+    return legacy or ","
+
+
+def read_parameters(path: Path, max_bytes: int) -> dict[str, list[str]]:
     with path.open("rb") as source:
         data = source.read(max_bytes + 1)
     if len(data) > max_bytes:
@@ -88,29 +113,48 @@ def read_parameters(path: Path, max_bytes: int) -> dict[str, str]:
     except UnicodeDecodeError as error:
         raise ValueError("Die Parameter-CSV muss UTF-8-kodiert sein.") from error
 
-    reader = csv.reader(io.StringIO(content, newline=""), strict=True)
-    parameters: dict[str, str] = {}
+    source = io.StringIO(content, newline="")
+    delimiter = parameter_delimiter(source)
+    source.seek(0)
+    reader = csv.reader(source, delimiter=delimiter, strict=True)
+    columns = None
+    parameters: dict[str, list[str]] = {}
     while True:
         line = reader.line_num + 1
         try:
             row = next(reader)
         except StopIteration:
-            return parameters
+            break
         except csv.Error as error:
             raise ValueError(f"Zeile {line} der Parameter-CSV ist ungültig.") from error
         if not row:
             continue
-        if len(row) != 2:
-            raise ValueError(f"Zeile {line} der Parameter-CSV muss zwei Spalten haben.")
-        key, value = row
-        if "/" not in key.strip()[1:-1]:
-            raise ValueError(
-                f"Zeile {line} der Parameter-CSV benötigt einen Schlüssel im Format "
-                "Tabellenname/Wertebezeichnung."
-            )
-        if key in parameters:
-            raise ValueError(f"Zeile {line} der Parameter-CSV enthält einen doppelten Schlüssel.")
-        parameters[key] = value
+        if columns is None:
+            columns = 2 if len(row) == 2 and "/" in row[0] else 3
+        if len(row) != columns:
+            count = "drei" if columns == 3 else "zwei"
+            raise ValueError(f"Zeile {line} der Parameter-CSV muss {count} Spalten haben.")
+        if columns == 3:
+            table, field, value = row
+            if not table.strip() or not field.strip():
+                raise ValueError(
+                    f"Zeile {line} der Parameter-CSV benötigt Tabellenname und Feldbezeichnung."
+                )
+            key = f"{table.strip()}/{field.strip()}"
+        else:
+            key, value = row
+            if "/" not in key.strip()[1:-1]:
+                raise ValueError(
+                    f"Zeile {line} der Parameter-CSV benötigt einen Schlüssel im Format "
+                    "Tabellenname/Wertebezeichnung."
+                )
+        parameters.setdefault(key, []).append(value)
+
+    # Nur durchgehend gleiche Vorgaben gelten für alle Vorkommen.
+    for targets in parameters.values():
+        if len(targets) > 1 and targets.count(targets[0]) == len(targets):
+            del targets[1:]
+    return parameters
 
 
 def matching_review_filename(path: Path, comparison_id: str, row_count: int) -> str | None:
@@ -150,13 +194,13 @@ def build_report_html(
         read_parameters(parameter_file, (limits or DESKTOP_PARSE_LIMITS).max_file_bytes)
         if parameter_file is not None else {}
     )
-    unmatched = set(parameters)
+    matched: Counter[str] = Counter()
     parsed_files = [
         parse_codeplug_tables(path, table_marker, limits) for path in input_files
     ]
     table_titles = ordered_union(parsed_files)
     comparison_id = review_id(
-        [{title: table.rows for title, table in tables.items()} for tables in parsed_files]
+        [{title: review_rows(table.rows) for title, table in tables.items()} for tables in parsed_files]
     )
     anchors = {
         title: make_anchor(title, index)
@@ -327,15 +371,22 @@ def build_report_html(
                 )
             )
         else:
-            for key in keys:
-                values = [
-                    rows.get(key) if key in rows else None for rows in per_file_rows
-                ]
+            frequencies = Counter(field for field, _ in keys)
+            for key, number in keys:
+                values = [rows.get((key, number)) for rows in per_file_rows]
                 parameter_key = f"{title}/{key}"
-                expected = parameters.get(parameter_key)
-                unmatched.discard(parameter_key)
+                if parameters and parameter_key not in parameters and title.startswith(table_marker):
+                    parameter_key = f"{title.removeprefix(table_marker).strip()}/{key}"
+                targets = parameters.get(parameter_key, [])
+                position = 1 if len(targets) == 1 else number
+                expected = None
+                if position <= len(targets):
+                    expected = targets[position - 1]
+                    matched[parameter_key] = position
+                label = f"{key} [{number}]" if frequencies[key] > 1 else key
+                identity = [title, key] if number == 1 else [title, key, number]
                 report_parts.append(render_row(
-                    key, values, row_status(values), review_id([title, key]),
+                    label, values, row_status(values), review_id(identity),
                     expected=expected, show_parameters=has_parameters,
                 ))
 
@@ -343,14 +394,16 @@ def build_report_html(
         report_parts.append("</div>")
         report_parts.append("</details>")
 
+    unmatched = sum(len(targets) - matched[key] for key, targets in parameters.items())
     if unmatched:
         report_parts.append(
             "<details class='ui5-section ui5-panel' open>"
-            f"<summary>CSV-Schlüssel ohne Treffer ({len(unmatched)})</summary><ul>"
+            f"<summary>CSV-Schlüssel ohne Treffer ({unmatched})</summary><ul>"
         )
-        for key in parameters:
-            if key in unmatched:
-                report_parts.append(f"<li>{html.escape(key)}</li>")
+        for key, targets in parameters.items():
+            for number in range(matched[key] + 1, len(targets) + 1):
+                label = f"{key} [{number}]" if len(targets) > 1 else key
+                report_parts.append(f"<li>{html.escape(label)}</li>")
         report_parts.append("</ul></details>")
     report_parts.extend(["</main>", "</body>", "</html>"])
     return report_parts.render()

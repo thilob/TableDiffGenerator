@@ -9,7 +9,7 @@
 #   - test_compare_accepts_four_files_at_the_size_limit_with_parameters
 #   - test_compare_rejects_more_than_four_files
 #   - test_compare_allows_tables_above_the_old_cell_limit
-#   - test_compare_accepts_parameter_csv
+#   - test_compare_accepts_three_column_parameter_csv
 #   - test_compare_enforces_configured_report_limit
 
 import os
@@ -114,14 +114,14 @@ class WebAppTests(TestCase):
 
         self.assertEqual(200, response.status_code)
 
-    def test_compare_accepts_parameter_csv(self) -> None:
+    def test_compare_accepts_three_column_parameter_csv(self) -> None:
         source = PROJECT_ROOT / "testdata" / "tablediff_ui5_a.html"
         response = self.client.post(
             "/compare",
             data={
                 "files": (BytesIO(source.read_bytes()), source.name),
                 "parameters": (
-                    BytesIO(b"Codeplug\\General/Parameter 01-001,8286\n"),
+                    BytesIO(b"General ;Parameter 01-001;8286\n"),
                     "parameters.csv",
                 ),
             },

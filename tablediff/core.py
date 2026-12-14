@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Liest HTML-Tabellen, ordnet Felder zu und bewertet Wertunterschiede.
-# Datenmodelle: ParseLimits, HtmlTable mit text, CodeplugTable.
+# Datenmodelle: ParseLimits, HtmlTable mit text, CodeplugTable mit RowKey.
 # Grenzen: DEFAULT_PARSE_LIMITS, ParseLimitError.
 # TableParser: __init__, _ensure_maximum, handle_starttag, handle_endtag,
 #              handle_data.
 # Einlesen: normalize_text, read_text, parse_tables, parse_codeplug_tables.
-# Zuordnung: extract_key_value_rows, ordered_union, make_anchor.
+# Zuordnung nach Vorkommen: extract_key_value_rows, ordered_union, make_anchor.
 # Vergleich: value_class, row_status, status_counts.
 
 from __future__ import annotations
@@ -15,7 +15,10 @@ from collections import Counter, OrderedDict
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Iterator, TypeVar
+
+RowKey = tuple[str, int]
+Key = TypeVar("Key")
 
 
 @dataclass(frozen=True)
@@ -52,7 +55,7 @@ class HtmlTable:
 @dataclass
 class CodeplugTable:
     title: str
-    rows: OrderedDict[str, str]
+    rows: OrderedDict[RowKey, str]
 
 
 class TableParser(HTMLParser):
@@ -173,16 +176,19 @@ def parse_codeplug_tables(
 ) -> OrderedDict[str, CodeplugTable]:
     html_tables = parse_tables(path, limits)
     result: OrderedDict[str, CodeplugTable] = OrderedDict()
+    occurrences: Counter[tuple[str, str]] = Counter()
 
     index = 0
     while index < len(html_tables):
         table = html_tables[index]
         title = normalize_text(table.text)
         if table_marker in title:
-            rows = extract_key_value_rows(
-                html_tables[index + 1] if index + 1 < len(html_tables) else None
-            )
-            result[title] = CodeplugTable(title=title, rows=rows)
+            if title not in result:
+                result[title] = CodeplugTable(title=title, rows=OrderedDict())
+            data = html_tables[index + 1] if index + 1 < len(html_tables) else None
+            for field, value in extract_key_value_rows(data):
+                occurrences[title, field] += 1
+                result[title].rows[field, occurrences[title, field]] = value
             index += 2
         else:
             index += 1
@@ -190,10 +196,9 @@ def parse_codeplug_tables(
     return result
 
 
-def extract_key_value_rows(table: HtmlTable | None) -> OrderedDict[str, str]:
-    rows: OrderedDict[str, str] = OrderedDict()
+def extract_key_value_rows(table: HtmlTable | None) -> Iterator[tuple[str, str]]:
     if table is None:
-        return rows
+        return
 
     for row in table.rows:
         if len(row) < 3:
@@ -202,13 +207,11 @@ def extract_key_value_rows(table: HtmlTable | None) -> OrderedDict[str, str]:
         value = normalize_text(row[2])
         if not key or key.lower() == "field":
             continue
-        rows[key] = value
-
-    return rows
+        yield key, value
 
 
-def ordered_union(groups: Iterable[OrderedDict[str, object]]) -> list[str]:
-    seen: OrderedDict[str, None] = OrderedDict()
+def ordered_union(groups: Iterable[Iterable[Key]]) -> list[Key]:
+    seen: OrderedDict[Key, None] = OrderedDict()
     for group in groups:
         for key in group:
             seen.setdefault(key, None)
@@ -244,7 +247,7 @@ def row_status(values: list[str | None]) -> str:
     return "different"
 
 
-def status_counts(rows_per_file: list[OrderedDict[str, str]]) -> Counter[str]:
+def status_counts(rows_per_file: list[OrderedDict[RowKey, str]]) -> Counter[str]:
     counts: Counter[str] = Counter()
     keys = ordered_union(rows_per_file)
     if not keys:

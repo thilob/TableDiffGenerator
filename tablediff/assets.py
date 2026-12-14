@@ -6,8 +6,8 @@
 #                  validateExportStatuses.
 #   Druck und PDF: preparePrint, restoreAfterPrint, exportPdf.
 #   CSV: csvCell, cellText, exportCsv.
-#   Tabellenfilter: statusMatchesFilter, setFilterButtonState,
-#                   applyStatusesToTable, filterTable, filterAllTables.
+#   Tabellenfilter: statusMatchesFilter, setFilterButtonState, toggleFilter, filterTable,
+#                   filterAllTables, applyStatusesToTable mit Diff oder Parameter.
 #   Prüfvermerke: reviewDownloadName, setupReviewNotes.
 #   Lokale Hilfen in setupReviewNotes: warnBeforeLeaving, updateWarning,
 #                                      markSaved, refreshFilters.
@@ -397,35 +397,45 @@ function setFilterButtonState(button,isActive){
     button.classList.toggle('summary-label-active',isActive);
     button.setAttribute('aria-pressed',isActive?'true':'false');
 }
+function toggleFilter(button){
+    const active=button.getAttribute('aria-pressed')!=='true';
+    setFilterButtonState(button,active);
+    if(active&&(button.dataset.status==='diff'||button.id==='parameter-filter')){
+        setAllDetails(true);
+    }
+}
 function applyStatusesToTable(table,openTable){
     if(openTable){table.open=true;}
     const activeStatuses=Array.from(table.querySelectorAll('.summary-label-active'), function(label){
         return label.dataset.status;
     });
     const reviewFilter=document.getElementById('review-filter').value;
-    const parametersOnly=document.getElementById('parameter-filter')?.getAttribute('aria-pressed')==='true';
+    const parameterActive=document.getElementById('parameter-filter')?.getAttribute('aria-pressed')==='true';
+    const includeDiff=activeStatuses.includes('diff');
     table.querySelectorAll('tbody tr').forEach(function(row){
-        var matches=activeStatuses.length===0||activeStatuses.some(function(filterStatus){
+        const matchesStatus=activeStatuses.length===0||activeStatuses.some(function(filterStatus){
             return statusMatchesFilter(row.dataset.status,filterStatus);
         });
         const checked=row.querySelector('.review-checked');
         const matchesReview=reviewFilter==='all' ||
             (checked && checked.checked===(reviewFilter==='checked'));
-        const matchesParameter=!parametersOnly||row.dataset.parameter==='true';
-        row.style.display=matches&&matchesReview&&matchesParameter?'':'none';
+        let matches=matchesStatus;
+        if(parameterActive){
+            const hasParameter=row.dataset.parameter==='true';
+            matches=includeDiff ? matchesStatus||hasParameter : matchesStatus&&hasParameter;
+        }
+        row.style.display=matches&&matchesReview?'':'none';
     });
 }
 function filterTable(id,trigger){
     var table=document.getElementById(id);
     if(!table||!trigger){return;}
-    var isActive=!trigger.classList.contains('summary-label-active');
-    setFilterButtonState(trigger,isActive);
+    toggleFilter(trigger);
     applyStatusesToTable(table,true);
 }
 function filterAllTables(trigger){
     if(!trigger){return;}
-    var isActive=!trigger.classList.contains('summary-label-active');
-    setFilterButtonState(trigger,isActive);
+    toggleFilter(trigger);
     var activeStatuses=Array.from(document.querySelectorAll('.global-filter-button.summary-label-active')).map(function(button){
         return button.dataset.status;
     });
@@ -598,7 +608,7 @@ document.addEventListener('DOMContentLoaded', function(){
     const parameterFilter=document.getElementById('parameter-filter');
     if(parameterFilter){
         parameterFilter.addEventListener('click', function(){
-            setFilterButtonState(parameterFilter,parameterFilter.getAttribute('aria-pressed')!=='true');
+            toggleFilter(parameterFilter);
             document.querySelectorAll('details.codeplug-table').forEach(function(table){
                 applyStatusesToTable(table,false);
             });

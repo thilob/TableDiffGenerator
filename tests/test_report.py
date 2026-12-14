@@ -9,6 +9,8 @@
 #   - test_default_table_limit_accepts_25560_tables_per_file
 #   - test_build_offers_matching_review_export_next_to_output
 #   - test_parameters_compare_each_file_and_list_unmatched_keys
+#   - test_three_column_parameters_match_table_and_field
+#   - test_repeated_fields_keep_order_across_tables_and_files
 #   - test_invalid_parameter_rows_report_line_numbers
 # Methoden von RenderSummaryMetricsTests:
 #   - test_diff_combines_different_and_missing_rows
@@ -164,15 +166,80 @@ class DesktopReportTests(TestCase):
             self.assertIn("Sollwert: <code>A, B</code>", report)
             self.assertIn("<li>Codeplug\\General/&lt;unknown&gt;</li>", report)
 
+    def test_three_column_parameters_match_table_and_field(self) -> None:
+        rows = [
+            ("Grundfunktionen ", "Direktmodus (DMO) Einzelruf im Wechselsprechmodus", "False"),
+            ("Grundfunktionen ", "Unterstützung für BSI-SIM", "True"),
+            ("Grundfunktionen ", "RUA/RUI", "False"),
+            ("Sicherheit", "MS-Authentisierung", "True"),
+            ("Sicherheit", "MS Gegenseitige Authentisierung", "True"),
+        ]
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "input.html"
+            parameters = source.with_suffix(".csv")
+            tables = []
+            for name in ("Grundfunktionen", "Sicherheit"):
+                tables.append(f"<table><tr><td>Codeplug\\{name}</td></tr></table><table>")
+                for index, (table, field, value) in enumerate(rows, 1):
+                    if table.strip() == name:
+                        tables.append(f"<tr><td>{index}</td><td>{field}</td><td>{value}</td></tr>")
+                tables.append("</table>")
+            source.write_text("".join(tables), encoding="utf-8")
+            for delimiter in (",", ";", "\t"):
+                with self.subTest(delimiter=delimiter):
+                    parameters.write_text(
+                        "\n".join(delimiter.join(row) for row in rows), encoding="utf-8-sig"
+                    )
+                    report = build_report_html([source], "Codeplug\\", parameter_file=parameters)
+                    self.assertEqual(5, report.count("class='parameter-badge parameter-match'"))
+                    self.assertNotIn("CSV-Schlüssel ohne Treffer", report)
+
+    def test_repeated_fields_keep_order_across_tables_and_files(self) -> None:
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            first, second = folder / "first.html", folder / "second.html"
+            heading = "<table><tr><td>Codeplug\\Test</td></tr></table>"
+            block = (
+                heading + "<table><tr><td>1</td><td>Mode</td><td>On</td></tr>"
+                "<tr><td>2</td><td>Mode</td><td>On</td></tr>"
+                "<tr><td>3</td><td>Base</td><td>0</td></tr></table>"
+            )
+            tail = (
+                heading + "<table><tr><td>1</td><td>Mode</td><td>Off</td></tr>"
+                "<tr><td>2</td><td>Base</td><td>1</td></tr></table>"
+            )
+            first.write_text(block + tail, encoding="utf-8")
+            second.write_text(block, encoding="utf-8")
+            parameters = folder / "parameters.csv"
+            parameters.write_text(
+                "Test,Mode,On\nTest,Mode,On\nTest,Base,0\nTest,Mode,Off\n"
+                "Test,Base,0\nTest,Mode,On\n",
+                encoding="utf-8",
+            )
+            report = build_report_html([first, second], "Codeplug\\", parameter_file=parameters)
+            self.assertEqual(5, len(set(re.findall(r"data-review-id='([0-9a-f]+)'", report))))
+            self.assertEqual(3, report.count("class='parameter-badge parameter-match'"))
+            self.assertEqual(2, report.count("class='parameter-badge parameter-mismatch'"))
+            self.assertEqual(2, report.count("title='Wert fehlt'"))
+            self.assertEqual(1, report.count("title='Weicht vom Sollwert ab'"))
+            self.assertIn("<td>Mode [3]</td>", report)
+            self.assertIn("Sollwert: <code>Off</code>", report)
+            self.assertIn("CSV-Schlüssel ohne Treffer (1)", report)
+            self.assertIn("<li>Test/Mode [4]</li>", report)
+
     def test_invalid_parameter_rows_report_line_numbers(self) -> None:
         with TemporaryDirectory() as directory:
             parameters = Path(directory) / "parameters.csv"
             for row, message in (
-                ("Table/Key,duplicate", "doppelten Schlüssel"),
+                ("Table/Key", "zwei Spalten"),
                 ("Table/Key,value,extra", "zwei Spalten"),
+                ("Table,Key,extra,more", "drei Spalten"),
+                ("Table, ,value", "Feldbezeichnung"),
+                (" ,Key,value", "Tabellenname"),
             ):
                 with self.subTest(row=row):
-                    parameters.write_text(f"Table/Key,value\n{row}\n", encoding="utf-8")
+                    first = "Table/Key,value" if row.startswith("Table/") else "Table,Key,value"
+                    parameters.write_text(f"{first}\n{row}\n", encoding="utf-8")
                     with self.assertRaisesRegex(ValueError, f"Zeile 2.*{message}"):
                         build_report_html(
                             [self.source], "Codeplug\\", parameter_file=parameters
