@@ -20,6 +20,8 @@ Für einen ersten Vergleich wählen Sie im Ordner `testdata` die beiden HTML-Dat
 
 ## Webportal 1.0.6
 
+Das Helm-Chart 1.0.7 ergänzt das Rancher-Formular um Skalierung, CPU, Arbeitsspeicher und temporären Speicher. Bei einem Konflikt um `spec.replicas` können Sie die [Replikazahl extern verwalten](technische-Dokumentation/INSTALLATION.md#skalierung-und-ressourcen). Das Web-Image bleibt auf 1.0.6.
+
 Version 1.0.6 ordnet wiederholte Feldnamen nach ihrem Vorkommen zu. Die Parameter-CSV kann Tabellenname, Feldbezeichnung und Sollwert in drei Spalten enthalten. Zweispaltige Dateien bleiben lesbar. Wenn Sie **Diff** und **Parameter** gemeinsam aktivieren, sehen Sie sowohl Unterschiede als auch Zeilen mit Sollwerten.
 
 Die Webversion bietet neun einstellbare Grenzen für Uploads, Tabellen und Berichte. In Rancher bearbeiten Sie die Werte über das App-Formular. Bei Docker Compose stehen sie unter `environment`. Die [Installationsanleitung](technische-Dokumentation/INSTALLATION.md#kubernetes) beschreibt die Aktualisierung und den Umgang mit älteren Byte-Werten.
@@ -28,7 +30,7 @@ Die Webversion bietet neun einstellbare Grenzen für Uploads, Tabellen und Beric
 docker pull ghcr.io/thilob/tablediffgenerator-web:1.0.6
 helm repo add tablediff https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/
 helm repo update tablediff
-helm pull tablediff/tablediffgenerator --version 1.0.6
+helm pull tablediff/tablediffgenerator --version 1.0.7
 ```
 
 ## Dokumentation

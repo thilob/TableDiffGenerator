@@ -1,6 +1,6 @@
 {{- /*
 Erstellt das Deployment für die Webanwendung.
-Abschnitte: Pod-Auswahl, Image, Webgrenzen, optionale Secret-Referenzen,
+Abschnitte: optionale Replikazahl, Pod-Auswahl, Image, Webgrenzen, Secret-Referenzen,
             Healthchecks, Rechte, Ressourcen, temporäres Volume und Platzierung.
 */ -}}
 apiVersion: apps/v1
@@ -10,7 +10,15 @@ metadata:
   labels:
     {{- include "tablediffgenerator.labels" . | nindent 4 }}
 spec:
+  {{- if and (hasKey .Values "manageReplicas") (not (kindIs "bool" .Values.manageReplicas)) }}
+  {{- fail "manageReplicas muss true oder false sein." }}
+  {{- end }}
+  {{- if or (not (hasKey .Values "manageReplicas")) .Values.manageReplicas }}
+  {{- if or (not (regexMatch "^(0|[1-9][0-9]*)$" (toString .Values.replicaCount))) (gt (int64 .Values.replicaCount) 2147483647) }}
+  {{- fail "replicaCount muss eine ganze Zahl zwischen 0 und 2147483647 sein." }}
+  {{- end }}
   replicas: {{ .Values.replicaCount }}
+  {{- end }}
   selector:
     matchLabels:
       {{- include "tablediffgenerator.selectorLabels" . | nindent 6 }}

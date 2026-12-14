@@ -62,12 +62,12 @@ Mit `docker compose -f Docker/docker-compose.ghcr.yaml down` entfernen Sie den D
 
 Wenn Sie Rancher verwenden, können Sie die Anwendung [direkt in der Oberfläche installieren und aktualisieren](#grenzwerte-in-rancher-ändern). Die folgenden Helm-Befehle sind dafür nicht erforderlich.
 
-Für die Installation aus dem veröffentlichten Helm-Repository benötigen Sie keinen lokalen Checkout. Das Paket 1.0.6 verwendet das GHCR-Image mit dem Tag `1.0.6`. Für Docker können Sie denselben Stand mit `docker pull ghcr.io/thilob/tablediffgenerator-web:1.0.6` beziehen und diesen Tag anstelle von `latest` in Compose eintragen.
+Für die Installation aus dem veröffentlichten Helm-Repository benötigen Sie keinen lokalen Checkout. Das Chart 1.0.7 verwendet das GHCR-Image mit dem Tag `1.0.6`. Für Docker können Sie denselben Stand mit `docker pull ghcr.io/thilob/tablediffgenerator-web:1.0.6` beziehen und diesen Tag anstelle von `latest` in Compose eintragen.
 
 ```bash
 helm repo add tablediff https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/
 helm repo update tablediff
-helm upgrade --install tablediffgenerator tablediff/tablediffgenerator --version 1.0.6 --namespace tablediff --create-namespace
+helm upgrade --install tablediffgenerator tablediff/tablediffgenerator --version 1.0.7 --namespace tablediff --create-namespace
 ```
 
 Übergeben Sie bei einer Aktualisierung Ihre bisherigen Einstellungen mit `-f` und prüfen Sie insbesondere Image, Ingress und Anmeldung. Ältere Image-Tags in eigenen Werten überschreiben die Paketvorgabe.
@@ -105,16 +105,37 @@ Wenn Sie zu einer früheren Version zurückkehren möchten, ermitteln Sie mit `h
 
 1. Öffnen Sie in Rancher den gewünschten Cluster und wählen Sie **Apps → Repositories → Create**.
 2. Geben Sie als Namen `tablediffgenerator` ein. Wählen Sie ein Helm-Repository über HTTP(S) und tragen Sie `https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/` ein. Das öffentliche Repository benötigt keine Anmeldung.
-3. Speichern Sie mit **Create**. Prüfen Sie unter **Apps → Charts**, ob **tablediffgenerator** in Version `1.0.6` verfügbar ist. Das Hinzufügen des Repositorys allein ändert keine laufende Installation.
+3. Speichern Sie mit **Create**. Prüfen Sie unter **Apps → Charts**, ob **tablediffgenerator** in Chart-Version `1.0.7` verfügbar ist. Das Hinzufügen des Repositorys allein ändert keine laufende Installation.
 
 **Installation oder Aktualisierung**
 
 - **Erstinstallation** – Öffnen Sie unter **Apps → Charts** das Chart **tablediffgenerator** und wählen Sie **Install**. Legen Sie den Release-Namen und den Namespace fest.
-- **Bestehende Installation** – Öffnen Sie unter **Apps → Installed Apps** im bisherigen Namespace das Menü **⋮ → Edit/Upgrade** des vorhandenen Releases. Wählen Sie die Chart-Version `1.0.6` und prüfen Sie, ob das Image `ghcr.io/thilob/tablediffgenerator-web:1.0.6` verwendet wird. Ein früher gesetzter Image-Tag kann die Vorgabe überschreiben.
+- **Bestehende Installation** – Öffnen Sie unter **Apps → Installed Apps** im bisherigen Namespace das Menü **⋮ → Edit/Upgrade** des vorhandenen Releases. Wählen Sie die Chart-Version `1.0.7` und prüfen Sie, ob das Image `ghcr.io/thilob/tablediffgenerator-web:1.0.6` verwendet wird. Ein früher gesetzter Image-Tag kann die Vorgabe überschreiben.
 
 Stellen Sie die neun Zahlenfelder in den Gruppen **Upload**, **Tabellenverarbeitung** und **Bericht** ein. Das veröffentlichte Chart enthält dafür die [questions.yaml](../Kubernetes/helm/tablediffgenerator/questions.yaml). Prüfen Sie Ingress und Anmeldung und bestätigen Sie mit **Install** oder **Upgrade**. Prüfen Sie nach dem Rollout die Version unter `/healthz` und die Anzahl der Dateifelder im Webportal.
 
 Bei älteren Releases haben explizit gesetzte Byte-Werte in `container.maxUploadSize` und `container.maxFileSize` Vorrang. Um auf die MiB-Felder umzustellen, übertragen Sie die bisherigen Werte geteilt durch 1.048.576 in die neuen Felder und entfernen Sie die alten Schlüssel einmalig aus den Release-Werten. Behalten Sie für exakte Größen unterhalb eines MiB oder mit gebrochenen MiB die Byte-Werte bei.
+
+#### Skalierung und Ressourcen
+
+Das Chart 1.0.7 verwendet weiterhin das Web-Image 1.0.6. Die Statusseite `/healthz` meldet die Anwendungsversion 1.0.6. Prüfen Sie die Chart-Version separat unter **Apps → Installed Apps**.
+
+| Feld in Rancher | Helm-Wert | Vorgabe |
+| --- | --- | --- |
+| Replikazahl durch Helm verwalten | `manageReplicas` | `true` |
+| Anzahl der Replikate | `replicaCount` | `1` |
+| CPU-Limit je Container | `resources.limits.cpu` | `500m` |
+| Arbeitsspeicherlimit je Container | `resources.limits.memory` | `512Mi` |
+| Temporärer Speicher je Pod | `tmp.sizeLimit` | `768Mi` |
+
+Bei einem fehlgeschlagenen Upgrade mit `conflict with rancher … .spec.replicas` gehen Sie wie folgt vor.
+
+1. Prüfen Sie unter **Workloads → Deployments** im Namespace des Releases die gewünschte Replikazahl und notieren Sie sie. Prüfen Sie auch, ob ein Autoscaler aktiv ist.
+2. Aktualisieren Sie den Katalog unter **Apps → Repositories → Refresh**. Öffnen Sie das bestehende Release unter **Installed Apps → Edit/Upgrade** und wählen Sie Chart 1.0.7.
+3. Wenn Rancher oder ein Autoscaler die Anzahl steuern soll, deaktivieren Sie unter **Skalierung** die Option **Replikazahl durch Helm verwalten** (`manageReplicas: false`). Das Chart lässt `spec.replicas` dann vollständig weg. Es erstellt keinen Autoscaler. Wenn Helm die Anzahl steuern soll, lassen Sie die Option aktiviert und tragen Sie beim Wechsel die aktuelle gewünschte Anzahl ein. Der Wert 0 stoppt alle Pods.
+4. Prüfen Sie vor **Upgrade** die bisherigen Werte für Image, Ingress, Anmeldung und Ressourcen. Kontrollieren Sie anschließend die gewünschte und die verfügbare Pod-Anzahl. Beim erstmaligen Weglassen von `spec.replicas` kann Kubernetes die Anzahl [auf ein Replikat zurücksetzen](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#migrating-deployments-and-statefulsets-to-horizontal-autoscaling). Bei manueller Skalierung stellen Sie die gewünschte Anzahl gegebenenfalls im Deployment wieder her.
+
+Unter **Ressourcen** verwenden Sie Kubernetes-Einheiten. `500m` entspricht einem halben CPU-Kern. Speicherwerte benötigen eine passende Einheit wie `Mi` oder `Gi`. Halten Sie die Limits mindestens so hoch wie die Anforderungen unter `resources.requests` (standardmäßig `50m` und `128Mi`). Die Werte gelten pro Pod mit einem Web-Container. Berücksichtigen Sie alle Replikate und parallele Uploads bei der Kapazitätsplanung.
 
 #### Neue Versionen erkennen und automatisch installieren
 
@@ -148,7 +169,7 @@ helm list --all-namespaces
 Das Beispiel gilt für das Release `tablediffgenerator` im Namespace `tablediff`. [Helm übernimmt mit `--reset-then-reuse-values`](https://helm.sh/docs/helm/helm_upgrade/) die bisherigen eigenen Einstellungen auf Basis der neuen Chart-Vorgaben. Der Befehl setzt das Image ausdrücklich auf die veröffentlichte Version. Passen Sie die Image-Angaben an, wenn Sie eine eigene Registry verwenden.
 
 ```bash
-helm upgrade tablediffgenerator tablediffgenerator --repo https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/ --namespace tablediff --version 1.0.6 --reset-then-reuse-values --set-string image.repository=ghcr.io/thilob/tablediffgenerator-web,image.tag=1.0.6 --wait
+helm upgrade tablediffgenerator tablediffgenerator --repo https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/ --namespace tablediff --version 1.0.7 --reset-then-reuse-values --set-string image.repository=ghcr.io/thilob/tablediffgenerator-web,image.tag=1.0.6 --wait
 helm status tablediffgenerator --namespace tablediff
 ```
 

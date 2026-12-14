@@ -1,6 +1,8 @@
 # Definiert die Standardwerte für die Installation des Webportals.
-# Bereiche: Image und Replikate, Service und Ingress, Webgrenzen für Rancher,
+# Bereiche: Image und Skalierung, Service und Ingress, Webgrenzen für Rancher,
 #           Ressourcen, Rechte, temporärer Speicher, Anmeldung und Platzierung.
+# Für Skalierung über Rancher oder einen Autoscaler auf false setzen.
+manageReplicas: true
 replicaCount: 1
 
 image:

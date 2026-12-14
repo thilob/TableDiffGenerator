@@ -1,6 +1,39 @@
 # Definiert die Eingabefelder für die Rancher-App.
-# Abschnitte: Upload, Tabellenverarbeitung und Bericht.
+# Abschnitte: Skalierung, Ressourcen, Upload, Tabellenverarbeitung und Bericht.
 questions:
+- variable: manageReplicas
+  label: "Replikazahl durch Helm verwalten"
+  description: "Deaktivieren, wenn Rancher oder ein Autoscaler die Pod-Anzahl steuert. Beim Wechsel die Replikazahl prüfen."
+  group: "Skalierung"
+  type: boolean
+  default: true
+- variable: replicaCount
+  label: "Anzahl der Replikate"
+  description: "Gewünschte Anzahl der Pods. Bei 0 ist das Portal nicht erreichbar."
+  group: "Skalierung"
+  type: int
+  default: 1
+  min: 0
+  max: 2147483647
+  show_if: "manageReplicas=true"
+- variable: resources.limits.cpu
+  label: "CPU-Limit je Container"
+  description: "Beispiel 500m für einen halben CPU-Kern. Mindestens so hoch wie die CPU-Anforderung (Standard 50m)."
+  group: "Ressourcen"
+  type: string
+  default: "500m"
+- variable: resources.limits.memory
+  label: "Arbeitsspeicherlimit je Container"
+  description: "Mit Einheit angeben, z. B. 512Mi oder 1Gi. Mindestens so hoch wie die Speicheranforderung (Standard 128Mi)."
+  group: "Ressourcen"
+  type: string
+  default: "512Mi"
+- variable: tmp.sizeLimit
+  label: "Temporärer Speicher je Pod"
+  description: "Größe des temporären Volumes für Uploads, z. B. 768Mi oder 2Gi. Parallele Vergleiche berücksichtigen."
+  group: "Ressourcen"
+  type: string
+  default: "768Mi"
 - variable: container.maxUploadSizeMiB
   label: "Gesamter Upload (MiB)"
   description: "Inklusive Parameter-CSV und Multipart-Daten."
