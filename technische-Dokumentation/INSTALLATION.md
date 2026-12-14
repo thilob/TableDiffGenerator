@@ -60,6 +60,8 @@ Mit `docker compose -f Docker/docker-compose.ghcr.yaml down` entfernen Sie den D
 
 ## Kubernetes
 
+Wenn Sie Rancher verwenden, können Sie die Anwendung [direkt in der Oberfläche installieren und aktualisieren](#grenzwerte-in-rancher-ändern). Die folgenden Helm-Befehle sind dafür nicht erforderlich.
+
 Für die Installation aus dem veröffentlichten Helm-Repository benötigen Sie keinen lokalen Checkout. Das Paket 1.0.5 verwendet das GHCR-Image mit dem Tag `1.0.5`. Für Docker können Sie denselben Stand mit `docker pull ghcr.io/thilob/tablediffgenerator-web:1.0.5` beziehen und diesen Tag anstelle von `latest` in Compose eintragen.
 
 ```bash
@@ -99,11 +101,36 @@ Wenn Sie zu einer früheren Version zurückkehren möchten, ermitteln Sie mit `h
 
 ### Grenzwerte in Rancher ändern
 
-Fügen Sie in Rancher unter **Apps → Repositories** die Adresse `https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/` als HTTP-Helm-Repository hinzu. Wählen Sie unter **Apps → Charts** das Chart **tablediffgenerator** ab Version 1.0.5. Die [questions.yaml](../Kubernetes/helm/tablediffgenerator/questions.yaml) muss im Chart-Paket enthalten sein. Verwenden Sie für die beiden neuen Grenzen zur Dateianzahl und Suchbegriffslänge ein Web-Image mit dieser Änderung.
+**Repository einmalig einbinden**
 
-Öffnen Sie in Rancher unter **Apps → Installed Apps** das Menü der Anwendung und wählen Sie **Edit/Upgrade**. Wählen Sie die passende Chart-Version. Ändern Sie die Zahlenfelder in den Gruppen **Upload**, **Tabellenverarbeitung** und **Bericht** und führen Sie das Upgrade aus. Prüfen Sie nach dem Rollout die Anzahl der Dateifelder im Webportal.
+1. Öffnen Sie in Rancher den gewünschten Cluster und wählen Sie **Apps → Repositories → Create**.
+2. Geben Sie als Namen `tablediffgenerator` ein. Wählen Sie ein Helm-Repository über HTTP(S) und tragen Sie `https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/` ein. Das öffentliche Repository benötigt keine Anmeldung.
+3. Speichern Sie mit **Create**. Prüfen Sie unter **Apps → Charts**, ob **tablediffgenerator** in Version `1.0.5` verfügbar ist. Das Hinzufügen des Repositorys allein ändert keine laufende Installation.
+
+**Installation oder Aktualisierung**
+
+- **Erstinstallation** – Öffnen Sie unter **Apps → Charts** das Chart **tablediffgenerator** und wählen Sie **Install**. Legen Sie den Release-Namen und den Namespace fest.
+- **Bestehende Installation** – Öffnen Sie unter **Apps → Installed Apps** im bisherigen Namespace das Menü **⋮ → Edit/Upgrade** des vorhandenen Releases. Wählen Sie die Chart-Version `1.0.5` und prüfen Sie, ob das Image `ghcr.io/thilob/tablediffgenerator-web:1.0.5` verwendet wird. Ein früher gesetzter Image-Tag kann die Vorgabe überschreiben.
+
+Stellen Sie die neun Zahlenfelder in den Gruppen **Upload**, **Tabellenverarbeitung** und **Bericht** ein. Das veröffentlichte Chart enthält dafür die [questions.yaml](../Kubernetes/helm/tablediffgenerator/questions.yaml). Prüfen Sie Ingress und Anmeldung und bestätigen Sie mit **Install** oder **Upgrade**. Prüfen Sie nach dem Rollout die Version unter `/healthz` und die Anzahl der Dateifelder im Webportal.
 
 Bei älteren Releases haben explizit gesetzte Byte-Werte in `container.maxUploadSize` und `container.maxFileSize` Vorrang. Um auf die MiB-Felder umzustellen, übertragen Sie die bisherigen Werte geteilt durch 1.048.576 in die neuen Felder und entfernen Sie die alten Schlüssel einmalig aus den Release-Werten. Behalten Sie für exakte Größen unterhalb eines MiB oder mit gebrochenen MiB die Byte-Werte bei.
+
+#### Wenn Rancher das Upgrade nicht anbietet
+
+Prüfen Sie zuerst den Cluster, den Namespace und den Synchronisierungsstatus des Repositorys. Falls Rancher dem bestehenden Helm-Release das Chart nicht zuordnen kann, können Sie es vom Administrationsrechner aus aktualisieren. Verwenden Sie denselben Release-Namen und Namespace, damit keine zweite Installation entsteht.
+
+```bash
+kubectl config current-context
+helm list --all-namespaces
+```
+
+Das Beispiel gilt für das Release `tablediffgenerator` im Namespace `tablediff`. [Helm übernimmt mit `--reset-then-reuse-values`](https://helm.sh/docs/helm/helm_upgrade/) die bisherigen eigenen Einstellungen auf Basis der neuen Chart-Vorgaben. Der Befehl setzt das Image ausdrücklich auf die veröffentlichte Version. Passen Sie die Image-Angaben an, wenn Sie eine eigene Registry verwenden.
+
+```bash
+helm upgrade tablediffgenerator tablediffgenerator --repo https://raw.githubusercontent.com/thilob/TableDiffGenerator/helm-charts/ --namespace tablediff --version 1.0.5 --reset-then-reuse-values --set-string image.repository=ghcr.io/thilob/tablediffgenerator-web,image.tag=1.0.5 --wait
+helm status tablediffgenerator --namespace tablediff
+```
 
 ## Grenzen und Betrieb
 
