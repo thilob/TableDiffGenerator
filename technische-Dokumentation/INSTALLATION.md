@@ -222,15 +222,29 @@ Wechselt der Sollwert, tragen Sie jedes Vorkommen in derselben Reihenfolge wie i
 
 **Parameter** allein zeigt alle Zeilen mit einer Sollwertvorgabe. Sind **Diff** und **Parameter** gleichzeitig aktiv, sehen Sie alle abweichenden und fehlenden Zeilen sowie alle Zeilen mit Sollwert. Auch übereinstimmende Werte mit Sollwert bleiben sichtbar. Am Ende des Berichts finden Sie die CSV-Schlüssel, denen die Anwendung kein Feld zuordnen konnte.
 
-## Ergebnis exportieren
+## Im Bericht navigieren
 
-Wählen Sie **Als PDF exportieren**, um den Druckdialog des Browsers zu öffnen. Dort können Sie den Bericht als PDF speichern. Mit **Als CSV exportieren** erhalten Sie eine UTF-8-Datei mit Semikolon als Trennzeichen. Sie enthält den Tabellennamen, die Feldbezeichnung, den Vergleichsstatus und die Werte der Eingabedateien. Die Sollwertspalte und die Prüfvermerke sind im CSV-Export nicht enthalten.
+Öffnen Sie das zunächst eingeklappte **Inhaltsverzeichnis**. Über die Pfeile klappen Sie einzelne Zweige auf und zu. **Alle Zweige aufklappen** und **Alle Zweige zuklappen** ändern nur die Baumansicht. Die Vergleichstabellen behalten ihren Aufklappzustand.
+
+Geben Sie unter **Tabellen suchen** einen Teil des vollständigen Pfads ein, etwa `Codeplug\Gen`. Die Suche öffnet die passenden Zweige und ignoriert Groß- und Kleinschreibung. Sie grenzt nur das Inhaltsverzeichnis ein. Mit **Suche leeren** stellen Sie den vorherigen Aufklappzustand wieder her.
+
+Klicken Sie auf den Tabellennamen, um die Tabelle zu öffnen und zu ihr zu springen. Hat sie selbst Untereinträge, wählen Sie im Zweig **Zur Tabelle**. Im Tabellenkopf steht der vollständige Pfad in einer eigenen Zeile über den Filtern. Die Abstände im Kopf sind verkleinert, die Wertezeilen behalten ihre bisherige Höhe.
+
+## Tabellen filtern
 
 Beim Aktivieren von **Diff** oder **Parameter** klappen alle Tabellen auf. Das gilt auch für **Diff** in einer einzelnen Tabelle. Sie können die Tabellen danach wieder zuklappen, ohne die Filter zu ändern.
 
 Für jede Tabelle können Sie die Filter **Übereinstimmungen**, **Abweichungen**, **Fehlende** und **Diff** kombinieren. Eine Zeile bleibt sichtbar, wenn sie mindestens einem der ausgewählten Kriterien entspricht. Bei aktivem **Diff** ergänzt **Parameter** die Auswahl um alle Zeilen mit Sollwert. Ohne **Diff** beschränkt **Parameter** die Auswahl auf Zeilen mit Sollwert. Der **Prüfstatus** grenzt das Ergebnis in beiden Fällen weiter ein.
 
-Wenn Sie die Filter im Kopf des Berichts ändern, übernimmt jede Tabelle diese Auswahl. Die Schaltflächen an den einzelnen Tabellen zeigen die jeweils aktiven Filter an. Das Inhaltsverzeichnis ist beim Öffnen des Berichts zunächst eingeklappt.
+Wenn Sie die Filter im Kopf des Berichts ändern, übernimmt jede Tabelle diese Auswahl. Die Schaltflächen an den einzelnen Tabellen zeigen die jeweils aktiven Filter an.
+
+Die Option **Tabellen ohne sichtbare Wertezeilen ausblenden** ist zunächst ausgeschaltet. Aktivieren Sie sie beispielsweise zusammen mit **Diff**, um nur Tabellen mit abweichenden oder fehlenden Werten zu sehen. Der Hinweis „Tabelle fehlt oder leer“ zählt dabei nicht als Wertezeile. Zugeklappte Tabellen mit Treffern bleiben sichtbar.
+
+Ausgeblendete Tabellen verschwinden auch aus der Pfadsuche und dem Inhaltsverzeichnis. Sobald eine Wertezeile wieder zur Auswahl passt, erscheint die Tabelle erneut. Um den lokalen Filter einer ausgeblendeten Tabelle zu ändern, schalten Sie die Option vorübergehend aus.
+
+## Ergebnis exportieren
+
+Wählen Sie **Als PDF exportieren**, um den Druckdialog des Browsers zu öffnen. Dort können Sie den Bericht als PDF speichern. Mit **Als CSV exportieren** erhalten Sie eine UTF-8-Datei mit Semikolon als Trennzeichen. Sie enthält den Tabellennamen, die Feldbezeichnung, den Vergleichsstatus und die Werte der Eingabedateien. Die Sollwertspalte und die Prüfvermerke sind im CSV-Export nicht enthalten.
 
 Für den PDF- und CSV-Export legen Sie im Kopf des Berichts gesondert fest, welche Zeilen Sie ausgeben möchten. Die Exportfilter gelten für alle Tabellen. In der Voreinstellung umfasst der Export sämtliche Vergleichszeilen. Möchten Sie ausschließlich abweichende und fehlende Werte ausgeben, wählen Sie als einzigen Exportfilter **Diff**.
 

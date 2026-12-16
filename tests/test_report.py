@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Prüft lokale Reportdateien, Vergleichsergebnisse und eingebettete Browserlogik.
+# Prüft die Berichtserzeugung, die HTML-Ausgabe und den Skripthash für die Web-CSP.
 # Methoden von DesktopReportTests:
 #   - test_build_rejects_input_as_output
 #   - test_failed_replace_preserves_existing_report
 #   - test_input_size_limit_preserves_existing_report
 #   - test_default_input_size_limit_accepts_exactly_72_mib
 #   - test_report_lists_basename_without_local_path
+#   - test_toc_groups_paths_and_links_parent_tables
 #   - test_default_table_limit_accepts_25560_tables_per_file
 #   - test_build_offers_matching_review_export_next_to_output
 #   - test_parameters_compare_each_file_and_list_unmatched_keys
@@ -86,6 +87,29 @@ class DesktopReportTests(TestCase):
         report = build_report_html([self.source], "Codeplug\\")
         self.assertIn(f">{self.source.name}</span>", report)
         self.assertNotIn(str(self.source), report)
+
+    def test_toc_groups_paths_and_links_parent_tables(self) -> None:
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "baum.html"
+            path.write_text("".join(
+                f"<table><tr><td>Codeplug\\{name}</td></tr></table><table></table>"
+                for name in (r"A &amp; B\&lt;Eins&gt;", "Andere", "A &amp; B", r"A &amp; B\Zwei")
+            ), encoding="utf-8")
+            report = build_report_html([path], "Codeplug\\")
+
+        tree = report.split("<ul id='toc-list'", 1)[1].split("</section>", 1)[0]
+        self.assertEqual(1, tree.count("<details><summary>Codeplug</summary>"))
+        self.assertEqual(1, tree.count("<details><summary>A &amp; B</summary>"))
+        self.assertIn(">Zur Tabelle A &amp; B</a>", tree)
+        self.assertIn(">&lt;Eins&gt;</a>", tree)
+        self.assertIn(">Zwei</a>", tree)
+        self.assertEqual(1, report.count("data-toc-open='true'"))
+        self.assertEqual(1, report.count("data-toc-open='false'"))
+        self.assertCountEqual(
+            re.findall(r"data-jump='([^']+)'", tree),
+            re.findall(r"class='codeplug-table ui5-panel' id='([^']+)'", report),
+        )
+        self.assertIn(r"class='summary-title'>Codeplug\A &amp; B\&lt;Eins&gt;</span>", report)
 
     def test_default_table_limit_accepts_25560_tables_per_file(self) -> None:
         with TemporaryDirectory() as directory:
@@ -287,6 +311,8 @@ class RenderSummaryMetricsTests(TestCase):
         self.assertEqual(4, report.count("global-filter-button' data-status="))
         self.assertIn("function filterAllTables", report)
         self.assertIn("function applyStatusesToTable", report)
+        self.assertIn("id='hide-empty-tables' type='checkbox'>", report)
+        self.assertEqual(1, report.count("id='no-visible-tables' role='status' hidden"))
         self.assertIn("@media print", report)
         self.assertIn("class='ui5-section ui5-panel toc-panel'", report)
         self.assertIn("<details class='toc-details'>", report)

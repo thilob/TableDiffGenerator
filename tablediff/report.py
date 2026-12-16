@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Vergleicht geparste Tabellen mit Sollwerten und erzeugt den HTML-Report.
-# Größenbegrenzung: desktop_limit und ReportParts mit __init__, append,
-#                   extend und render.
-# Sollwerte: parameter_delimiter und read_parameters für drei oder zwei Spalten.
+# Erstellt den HTML-Vergleichsbericht für Desktop und Webportal.
+# Größenbegrenzung: desktop_limit, ReportParts mit __init__, append, extend
+# und render.
+# Inhaltsverzeichnis: TocNode mit render, render_toc.
 # Prüfvermerke: review_id, review_rows, matching_review_filename.
-# HTML-Ausgabe: build_report_html, render_summary_metrics, render_row.
+# Sollwerte: parameter_delimiter, read_parameters.
+# Bericht und Tabellen: build_report_html, render_summary_metrics, render_row.
 # Lokales Speichern mit atomarem Dateiaustausch: build_report.
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import json
 import os
 import sys
 from collections import Counter, OrderedDict
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -73,6 +74,47 @@ class ReportParts:
 
     def render(self) -> str:
         return "\n".join(self.parts)
+
+
+@dataclass
+class TocNode:
+    children: dict[str, TocNode] = field(default_factory=dict)
+    anchor: str = ""
+
+    def render(self, parts: ReportParts) -> None:
+        for name, node in self.children.items():
+            label = html.escape(name)
+            parts.append("<li>")
+            if node.children:
+                parts.append(f"<details><summary>{label}</summary><ul>")
+            if node.anchor:
+                anchor = html.escape(node.anchor, quote=True)
+                if node.children:
+                    parts.append("<li>")
+                    label = f"Zur Tabelle {label}"
+                parts.append(f"<a href='#{anchor}' data-jump='{anchor}'>{label}</a>")
+                if node.children:
+                    parts.append("</li>")
+            if node.children:
+                node.render(parts)
+                parts.append("</ul></details>")
+            parts.append("</li>")
+
+
+def render_toc(parts: ReportParts, anchors: dict[str, str]) -> None:
+    root = TocNode()
+    for title, anchor in anchors.items():
+        node = root
+        # Bei extrem tiefen Pfaden bleibt der Rest als vollständiger Linktext erhalten.
+        segments = title.split("\\", 64)
+        if any(not part.strip() for part in segments):
+            segments = [title]
+        for segment in segments:
+            node = node.children.setdefault(segment, TocNode())
+        node.anchor = anchor
+    parts.append("<ul id='toc-list' class='toc'>")
+    root.render(parts)
+    parts.append("</ul>")
 
 
 def review_id(value: object) -> str:
@@ -260,6 +302,8 @@ def build_report_html(
         "<option value='checked'>Nur geprüfte</option>",
         "<option value='pending'>Nur ungeprüfte</option>",
         "</select></label>",
+        "<label class='ui5-checkbox'><input id='hide-empty-tables' type='checkbox'>"
+        "Tabellen ohne sichtbare Wertezeilen ausblenden</label>",
         "</div>",
         "<button class='ui5-button' type='button' data-action='export-pdf'>Als PDF exportieren</button>",
         "<button class='ui5-button' type='button' data-action='export-csv'>Als CSV exportieren</button>",
@@ -325,21 +369,21 @@ def build_report_html(
     report_parts.append(
         "<button class='ui5-button' type='button' data-action='clear-toc-search'>Suche leeren</button>"
     )
+    report_parts.append(
+        "<button class='ui5-button' type='button' data-toc-open='true'>Alle Zweige aufklappen</button>"
+        "<button class='ui5-button' type='button' data-toc-open='false'>Alle Zweige zuklappen</button>"
+    )
     report_parts.append("</div>")
     report_parts.append(
         "<p id='toc-empty' class='toc-empty'>Keine passende Tabelle gefunden.</p>"
     )
-    report_parts.append("<ul id='toc-list' class='toc'>")
-    for title in table_titles:
-        anchor = anchors[title]
-        escaped_anchor = html.escape(anchor, quote=True)
-        report_parts.append(
-            f"<li><a href='#{escaped_anchor}' data-jump='{escaped_anchor}'>"
-            f"{html.escape(title)}</a></li>"
-        )
-    report_parts.append("</ul>")
+    render_toc(report_parts, anchors)
     report_parts.append("</details>")
     report_parts.append("</section>")
+    report_parts.append(
+        "<p id='no-visible-tables' role='status' hidden>"
+        "Keine Wertezeilen für die aktuelle Filterauswahl.</p>"
+    )
 
     for title in table_titles:
         anchor = html.escape(anchors[title], quote=True)

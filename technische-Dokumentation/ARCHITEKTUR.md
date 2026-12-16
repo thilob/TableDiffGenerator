@@ -52,6 +52,16 @@ flowchart LR
 5. **Bericht ausgeben.** Python erzeugt das HTML-Dokument und bettet [CSS und JavaScript](../tablediff/assets.py) direkt ein. Die Anwendung maskiert externe Werte für den jeweiligen HTML-Kontext. `ReportParts` begrenzt die Länge des Dokuments. Bei der lokalen Ausgabe schreibt das Programm den Bericht zunächst in eine temporäre Datei im Zielordner. Erst nach erfolgreichem Schreiben ersetzt es die Zieldatei in einem einzigen Dateisystemvorgang. Im Webbetrieb liefert Flask den fertigen Bericht als Antwort aus. Beim regulären Abschluss der Verarbeitung wird das temporäre Uploadverzeichnis entfernt.
 6. **Bericht bedienen.** Das eingebettete JavaScript verknüpft die aktiven Vergleichsstatus je Tabelle mit ODER. Ist **Diff** aktiv, wird **Parameter** ebenfalls mit ODER verknüpft, sonst mit UND. Der Prüfstatus schränkt das Ergebnis anschließend ein. Der PDF-Export nutzt die Druckfunktion des Browsers. Beim CSV-Export erstellt der Browser anhand der gewählten Exportfilter eine Datei mit Semikolon als Trennzeichen. Diese Funktionen stehen auch offline zur Verfügung.
 
+## Inhaltsverzeichnis und Tabellenfilter
+
+`render_toc` zerlegt Tabellenpfade am Zeichen `\` und fasst gemeinsame Pfadabschnitte in einem Baum aus `TocNode`-Objekten zusammen. Jeder Tabellenlink verweist über `data-jump` auf die eindeutige ID des Tabellenblocks. Hat ein Knoten sowohl eine eigene Tabelle als auch Untereinträge, erhält die Tabelle einen eigenen Link im Zweig.
+
+`filterToc` durchsucht den vollständigen Pfad aus dem Tabellenkopf. Die Funktion blendet Zweige ohne sichtbare Treffer aus und öffnet bei einer Suche die Zweige mit Treffern. Beim Leeren des Suchfelds stellt sie den zuvor gespeicherten Aufklappzustand wieder her.
+
+`applyStatusesToTable` ermittelt die passenden Wertezeilen unabhängig davon, ob die Tabelle aufgeklappt ist. Bei aktivierter Option **Tabellen ohne sichtbare Wertezeilen ausblenden** zählt die Hinweiszeile einer leeren Tabelle ohne Prüfvermerk nicht als Treffer. Ändert sich die Sichtbarkeit einer Tabelle, aktualisiert `refreshFilters` das Inhaltsverzeichnis und den Hinweis für eine leere Ergebnismenge.
+
+Für den Export gelten eigene Statusfilter. Nur bei **Tabellenfilter zusätzlich übernehmen** berücksichtigen CSV und PDF auch die Sichtbarkeit der Zeilen. `preparePrint` sichert vor dem Druck die Anzeige der Tabellen und Zeilen sowie den Aufklappzustand. `restoreAfterPrint` stellt diese Ansicht wieder her.
+
 ## Vergleichs-ID und Prüfvermerke
 
 - Die Vergleichs-ID ist ein SHA-256-Hash über die deterministisch serialisierten, geparsten Tabellen in Eingabereihenfolge. Dateinamen und Parameter-CSV gehen nicht in diese ID ein. Die Zeilen-ID entsteht aus Tabellenname und Wertebezeichnung, ab dem zweiten Vorkommen zusätzlich aus der Vorkommensnummer. Für Tabellen ohne Wiederholungen bleibt die bisherige Serialisierung erhalten. Eine Änderung der Dateireihenfolge oder der geparsten Werte kann frühere Prüfvermerke inkompatibel machen.
@@ -86,7 +96,7 @@ Die folgenden Links führen zu den jeweiligen Dateien im Projekt. Wenn Sie ein D
 | [tablediff/gui.py](../tablediff/gui.py) | Tkinter-Oberfläche, Dateiauswahl, Aufruf der Report-API und Browseröffnung. |
 | [tablediff/core.py](../tablediff/core.py) | Parser, Datenmodelle, Limits, Schlüsselvereinigung und Vergleichsregeln. |
 | [tablediff/report.py](../tablediff/report.py) | Führt die Vergleichsdaten zusammen, liest die Sollwerte ein, ordnet Prüfvermerke zu und erstellt den HTML-Bericht. |
-| [tablediff/assets.py](../tablediff/assets.py) | Eingebettetes CSS und JavaScript für Filter, Prüfvermerke und Exporte. |
+| [tablediff/assets.py](../tablediff/assets.py) | Eingebettetes CSS und JavaScript für Baumnavigation, Pfadsuche, Tabellenfilter, Prüfvermerke und Exporte. |
 | [tablediff/web_limits.py](../tablediff/web_limits.py) | Web-Standardgrenzen für den HTML-Parser. |
 | [Docker/web_app.py](../Docker/web_app.py) | Flask-Routen, Uploadverarbeitung, Basic-Auth, Fehlerantworten und HTTP-Header. Bindet den Hash des Report-Skripts in die CSP ein. |
 

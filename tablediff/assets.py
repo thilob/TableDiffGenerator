@@ -1,16 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Liefert Darstellung (REPORT_CSS) und Browserlogik (REPORT_JS) des Reports.
-# JavaScript-Funktionen nach Aufgabe:
-#   Navigation: setAllDetails, openAndJump, filterToc, clearTocSearch.
-#   Exportauswahl: exportVisibleOnly, selectedExportStatuses, rowMatchesExport,
-#                  validateExportStatuses.
-#   Druck und PDF: preparePrint, restoreAfterPrint, exportPdf.
-#   CSV: csvCell, cellText, exportCsv.
-#   Tabellenfilter: statusMatchesFilter, setFilterButtonState, toggleFilter, filterTable,
-#                   filterAllTables, applyStatusesToTable mit Diff oder Parameter.
-#   Prüfvermerke: reviewDownloadName, setupReviewNotes.
-#   Lokale Hilfen in setupReviewNotes: warnBeforeLeaving, updateWarning,
-#                                      markSaved, refreshFilters.
+# Liefert die eingebetteten Stile und Browserfunktionen des HTML-Berichts.
+# REPORT_CSS: Seitenaufbau, Inhaltsverzeichnis, kompakte Tabellenköpfe,
+# Wertezeilen, Prüfvermerke, schmale Bildschirme und Druckansicht.
+# REPORT_JS: Funktionen nach Aufgabe und Ereignisbindung bei DOMContentLoaded.
+# Tabellen und Pfadsuche: setAllDetails, openAndJump, filterToc, clearTocSearch.
+# Exportauswahl: exportVisibleOnly, selectedExportStatuses, rowMatchesExport,
+# validateExportStatuses.
+# Druck und PDF: preparePrint, restoreAfterPrint, exportPdf.
+# CSV: csvCell, cellText, exportCsv.
+# Filterauswahl: statusMatchesFilter, setFilterButtonState, toggleFilter.
+# Zeilen, Tabellen und Baumansicht: applyStatusesToTable, refreshFilters,
+# filterTable, filterAllTables.
+# Prüfvermerke: reviewDownloadName, setupReviewNotes.
+# Lokale Funktionen in setupReviewNotes: warnBeforeLeaving, updateWarning,
+# markSaved.
 
 from __future__ import annotations
 
@@ -156,10 +159,8 @@ h1{margin:0;color:var(--sapTextColor);font-size:26px;font-weight:400;letter-spac
 .toc-details>summary,.codeplug-table>summary{
     display:flex;
     align-items:center;
-    justify-content:space-between;
-    gap:12px;
-    min-height:44px;
-    padding:0 16px;
+    gap:6px;
+    padding:6px 12px;
     background:var(--sapList_HeaderBackground);
     border-bottom:1px solid var(--sapList_BorderColor);
     cursor:pointer;
@@ -169,8 +170,15 @@ h1{margin:0;color:var(--sapTextColor);font-size:26px;font-weight:400;letter-spac
 .toc-details>summary::-webkit-details-marker,.codeplug-table>summary::-webkit-details-marker{display:none}
 .toc-details>summary::before,.codeplug-table>summary::before{content:"\\25B8";color:var(--sapContent_LabelColor);margin-right:2px}
 .toc-details[open]>summary::before,.codeplug-table[open]>summary::before{content:"\\25BE"}
-.summary-title{flex:1;min-width:0;overflow-wrap:anywhere}
-.summary-metrics{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.codeplug-table>summary{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    gap:2px 6px;
+    padding:1px 10px 2px;
+    line-height:1.2;
+}
+.summary-title{grid-column:2/-1;overflow-wrap:anywhere}
+.summary-metrics{grid-column:2;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .summary-label{
     display:inline-flex;
     align-items:center;
@@ -183,27 +191,30 @@ h1{margin:0;color:var(--sapTextColor);font-size:26px;font-weight:400;letter-spac
     cursor:pointer;
     font-family:inherit;
 }
+.summary-metrics .summary-label{min-height:20px;padding:1px 6px}
 .summary-label-same{background:var(--sapSuccessBackground);border:1px solid var(--sapSuccessBorderColor);color:#107e3e}
 .summary-label-different{background:var(--sapWarningBackground);border:1px solid var(--sapWarningBorderColor);color:#8a4100}
 .summary-label-missing{background:#ffcaca;border:1px solid var(--sapErrorBorderColor);color:#8f0000}
 .summary-label-diff{background:var(--sapInformationBackground);border:1px solid var(--sapHighlightColor);color:#174a7c}
 .summary-label-active{box-shadow:0 0 0 2px var(--sapHighlightColor)}
 .top-link{
-    flex:0 0 auto;
     border:1px solid transparent;
     border-radius:4px;
-    padding:5px 8px;
+    padding:1px 6px;
     font-size:12px;
     font-weight:700;
 }
 .top-link:hover{background:var(--sapButton_Hover_Background);text-decoration:none}
-.toc-search{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--sapList_BorderColor)}
-.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0;margin:0;padding:0;list-style:none}
-.toc li{border-bottom:1px solid var(--sapList_BorderColor)}
-.toc a{display:block;padding:10px 16px;overflow-wrap:anywhere}
-.toc a:hover{background:#f0f7ff;text-decoration:none}
+.toc-search{display:flex;gap:6px;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--sapList_BorderColor)}
+.toc,.toc ul{margin:0;padding:0;list-style:none}
+.toc{padding:4px 10px;overflow:auto}
+.toc ul{margin-left:10px;padding-left:10px;border-left:1px solid var(--sapList_BorderColor)}
+.toc summary,.toc a{padding:2px 4px;overflow-wrap:anywhere}
+.toc summary{cursor:pointer;font-weight:700}
+.toc a{display:block}
+.toc summary:hover,.toc a:hover{background:#f0f7ff;text-decoration:none}
 .toc-empty{display:none;margin:0;padding:14px 16px;color:var(--sapContent_LabelColor)}
-.codeplug-table{margin-top:12px;overflow:hidden}
+.codeplug-table{margin-top:5px;overflow:hidden;scroll-margin-top:54px}
 .table-wrap{overflow:auto;background:#fff}
 table{width:100%;border-collapse:collapse;background:#fff;table-layout:auto}
 th,td{
@@ -216,6 +227,7 @@ th,td{
 }
 th:last-child,td:last-child{border-right:0}
 th{
+    padding:3px 10px;
     background:var(--sapList_TableGroupHeaderBackground);
     color:var(--sapContent_LabelColor);
     font-weight:700;
@@ -245,7 +257,9 @@ td.parameter-mismatch{outline:2px solid #b42318;outline-offset:-2px}
     h1{font-size:22px}
     .ui5-toolbar,.toc-search{align-items:stretch}
     .ui5-button,.ui5-input{width:100%}
-    .summary-metrics{width:100%;order:3}
+    .summary-metrics{grid-column:1/3;min-width:0}
+    .summary-metrics .summary-label{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+    .top-link{white-space:nowrap}
 }
 @media print{
     @page{size:auto;margin:12mm}
@@ -276,12 +290,31 @@ function openAndJump(id){
     if(item){item.open=true;item.scrollIntoView({behavior:'smooth',block:'start'});}
 }
 function filterToc(){
-    var term=document.getElementById('toc-search').value.toLowerCase();
+    var term=document.getElementById('toc-search').value.trim().toLowerCase();
     var shown=0;
-    document.querySelectorAll('#toc-list li').forEach(function(item){
-        var match=item.textContent.toLowerCase().indexOf(term)!==-1;
-        item.style.display=match?'':'none';
-        if(match){shown++;}
+    var tree=document.getElementById('toc-list');
+    tree.querySelectorAll('details').forEach(function(branch){
+        if(term && !branch.hasAttribute('data-was-open')){
+            branch.dataset.wasOpen=String(branch.open);
+        }else if(!term && branch.hasAttribute('data-was-open')){
+            branch.open=branch.dataset.wasOpen==='true';
+            delete branch.dataset.wasOpen;
+        }
+        branch.parentElement.hidden=true;
+    });
+    tree.querySelectorAll('[data-jump]').forEach(function(link){
+        var table=document.getElementById(link.dataset.jump);
+        var match=table.style.display!=='none' && (!term ||
+            table.querySelector('.summary-title').textContent.toLowerCase().includes(term));
+        link.parentElement.hidden=!match;
+        if(!match){return;}
+        shown++;
+        var branch=link.closest('details');
+        while(branch && tree.contains(branch) && branch.parentElement.hidden){
+            branch.parentElement.hidden=false;
+            if(term){branch.open=true;}
+            branch=branch.parentElement.closest('details');
+        }
     });
     document.getElementById('toc-empty').style.display=shown?'none':'block';
 }
@@ -404,8 +437,8 @@ function toggleFilter(button){
         setAllDetails(true);
     }
 }
-function applyStatusesToTable(table,openTable){
-    if(openTable){table.open=true;}
+function applyStatusesToTable(table,hideEmpty){
+    let hasVisibleRow=false;
     const activeStatuses=Array.from(table.querySelectorAll('.summary-label-active'), function(label){
         return label.dataset.status;
     });
@@ -424,14 +457,35 @@ function applyStatusesToTable(table,openTable){
             const hasParameter=row.dataset.parameter==='true';
             matches=includeDiff ? matchesStatus||hasParameter : matchesStatus&&hasParameter;
         }
-        row.style.display=matches&&matchesReview?'':'none';
+        // Die Hinweiszeile „Tabelle fehlt oder leer“ hat keinen Prüfvermerk.
+        const visible=matches && matchesReview && (!hideEmpty || !!checked);
+        row.style.display=visible?'':'none';
+        if(visible){hasVisibleRow=true;}
     });
+    const display=hideEmpty && !hasVisibleRow?'none':'';
+    if(table.style.display===display){return false;}
+    table.style.display=display;
+    return true;
+}
+function refreshFilters(tables=document.querySelectorAll('.codeplug-table')){
+    const hideEmpty=document.getElementById('hide-empty-tables').checked;
+    let changed=false;
+    tables.forEach(function(table){
+        if(applyStatusesToTable(table,hideEmpty)){changed=true;}
+    });
+    if(changed){
+        filterToc();
+        document.getElementById('no-visible-tables').hidden=Array.from(
+            document.querySelectorAll('.codeplug-table')
+        ).some(function(table){return table.style.display!=='none';});
+    }
 }
 function filterTable(id,trigger){
     var table=document.getElementById(id);
     if(!table||!trigger){return;}
     toggleFilter(trigger);
-    applyStatusesToTable(table,true);
+    table.open=true;
+    refreshFilters([table]);
 }
 function filterAllTables(trigger){
     if(!trigger){return;}
@@ -443,8 +497,8 @@ function filterAllTables(trigger){
         table.querySelectorAll('.summary-label').forEach(function(button){
             setFilterButtonState(button,activeStatuses.indexOf(button.dataset.status)!==-1);
         });
-        applyStatusesToTable(table,false);
     });
+    refreshFilters();
 }
 function reviewDownloadName(){
     const urlName=window.location.pathname.split('/').pop();
@@ -503,15 +557,10 @@ function setupReviewNotes(){
         }
         updateWarning();
     });
-    function refreshFilters(){
-        document.querySelectorAll('.codeplug-table').forEach(function(table){
-            applyStatusesToTable(table,false);
-        });
-    }
-    reviewFilter.addEventListener('change', refreshFilters);
+    reviewFilter.addEventListener('change', function(){refreshFilters();});
     document.querySelector('main').addEventListener('change', function(event){
         if(reviewFilter.value!=='all' && event.target.matches('.review-checked')){
-            applyStatusesToTable(event.target.closest('.codeplug-table'),false);
+            refreshFilters([event.target.closest('.codeplug-table')]);
         }
     });
     document.getElementById('review-export').addEventListener('click', function(){
@@ -579,6 +628,9 @@ function setupReviewNotes(){
 }
 document.addEventListener('DOMContentLoaded', function(){
     setupReviewNotes();
+    const hideEmpty=document.getElementById('hide-empty-tables');
+    hideEmpty.addEventListener('change', function(){refreshFilters();});
+    if(hideEmpty.checked){refreshFilters();}
     document.querySelectorAll('[data-action="open-all"]').forEach(function(button){
         button.addEventListener('click', function(){setAllDetails(true);});
     });
@@ -593,6 +645,13 @@ document.addEventListener('DOMContentLoaded', function(){
     });
     document.querySelectorAll('[data-action="clear-toc-search"]').forEach(function(button){
         button.addEventListener('click', clearTocSearch);
+    });
+    document.querySelectorAll('[data-toc-open]').forEach(function(button){
+        button.addEventListener('click', function(){
+            document.querySelectorAll('#toc-list details').forEach(function(branch){
+                branch.open=button.dataset.tocOpen==='true';
+            });
+        });
     });
     var tocSearch=document.getElementById('toc-search');
     if(tocSearch){tocSearch.addEventListener('input', filterToc);}
@@ -609,9 +668,7 @@ document.addEventListener('DOMContentLoaded', function(){
     if(parameterFilter){
         parameterFilter.addEventListener('click', function(){
             toggleFilter(parameterFilter);
-            document.querySelectorAll('details.codeplug-table').forEach(function(table){
-                applyStatusesToTable(table,false);
-            });
+            refreshFilters();
         });
     }
     document.querySelectorAll('.codeplug-table .summary-label').forEach(function(button){
