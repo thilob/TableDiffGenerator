@@ -252,7 +252,7 @@ Mit **Tabellenfilter zusätzlich übernehmen** berücksichtigen Sie beim Export 
 
 ## Prüfvermerke sichern und laden
 
-In jeder Zeile können Sie einen Kommentar mit bis zu 256 Zeichen erfassen und das Feld **Geprüft** markieren. Für längere Anmerkungen lässt sich das Kommentarfeld nach unten vergrößern. Unter **Tabellenfilter** können Sie über **Prüfstatus** gezielt die bereits geprüften oder die noch offenen Zeilen anzeigen.
+Das Kommentarfeld nutzt die volle Breite der Spalte **Prüfvermerk**. Rechts darunter können Sie die Zeile als **Geprüft** markieren. Für längere Anmerkungen mit bis zu 256 Zeichen lässt sich das Kommentarfeld nach unten vergrößern. Unter **Tabellenfilter** können Sie über **Prüfstatus** gezielt die bereits geprüften oder die noch offenen Zeilen anzeigen.
 
 Mit **Prüfvermerke exportieren** speichern Sie den Bearbeitungsstand als JSON-Datei. Der Dateiname richtet sich nach dem geöffneten Bericht. So gehört zu `vergleich.html` die Datei `vergleich.json`. Fehlt dem Bericht im Browser ein HTML-Dateiname, lautet der vorgeschlagene Name `pruefvermerke.json`.
 

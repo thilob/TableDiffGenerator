@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Liefert die eingebetteten Stile und Browserfunktionen des HTML-Berichts.
 # REPORT_CSS: Seitenaufbau, Inhaltsverzeichnis, kompakte Tabellenköpfe,
-# Wertezeilen, Prüfvermerke, schmale Bildschirme und Druckansicht.
+# Wertezeilen, Kommentarfeld mit rechtsbündiger Prüfmarkierung, schmale Bildschirme und Druckansicht.
 # REPORT_JS: Funktionen nach Aufgabe und Ereignisbindung bei DOMContentLoaded.
 # Tabellen und Pfadsuche: setAllDetails, openAndJump, filterToc, clearTocSearch.
 # Exportauswahl: exportVisibleOnly, selectedExportStatuses, rowMatchesExport,
@@ -237,16 +237,19 @@ td:first-child{font-weight:700;background:#fafafa}
 .different{background:var(--sapWarningBackground);box-shadow:inset 4px 0 0 var(--sapWarningBorderColor)}
 .missing{background:var(--sapErrorBackground);box-shadow:inset 4px 0 0 var(--sapErrorBorderColor)}
 .empty{color:var(--sapContent_LabelColor)}
-.review-cell{min-width:12rem}
+.review-cell{min-width:12rem;padding-block:2px}
+@media screen{
+    .review-cell{width:32%;min-width:clamp(14rem,25vw,20rem)}
+}
 .parameter-badge{display:inline-block;padding:2px 6px;border-radius:4px;font-weight:700}
 .parameter-badge.parameter-match{color:#14532d;background:#dcfce7}
 .parameter-badge.parameter-mismatch{color:#8b1a1a;background:#fee2e2}
 td.parameter-mismatch{outline:2px solid #b42318;outline-offset:-2px}
 .parameter-cell code{white-space:pre-wrap;overflow-wrap:anywhere}
-.review-fields{display:flex;align-items:center;gap:8px}
-.review-comment.ui5-input{box-sizing:border-box;flex:1;min-width:0;width:0;height:auto;resize:vertical;font-family:inherit}
+.review-fields{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.review-comment.ui5-input{width:100%;min-height:26px;padding:2px 6px;resize:vertical}
 .review-cell label,.review-filter-label{display:inline-flex;align-items:center;gap:4px}
-.review-fields label{flex:none;white-space:nowrap}
+.review-fields label{white-space:nowrap}
 #review-toolbar{margin-top:12px}
 #review-status:empty{display:none}
 @media (max-width:700px){
